@@ -70,3 +70,12 @@ class InstallReceiver : BroadcastReceiver() {
         }
     }
 }
+
+/** אחרי שהעדכון הותקן, Android סוגר את Beam. זה מחזיר את מסך הבית מיד. */
+class UpdatedReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val home = Intent(ctx, HomeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        try { ctx.startActivity(home) } catch (_: Exception) {}
+    }
+}
