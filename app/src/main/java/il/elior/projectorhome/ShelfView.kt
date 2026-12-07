@@ -56,15 +56,6 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
                 addUpdateListener { fade = it.animatedValue as Float; invalidate() }
                 start()
             }
-            // הלוגו נכנס ומתקרב לאט, כמו פתיח של סרט
-            zoomAnim?.cancel()
-            zoom = 1f
-            zoomAnim = ValueAnimator.ofFloat(1f, 1.12f).apply {
-                duration = 6000
-                interpolator = android.view.animation.DecelerateInterpolator(1.6f)
-                addUpdateListener { zoom = it.animatedValue as Float; invalidate() }
-                start()
-            }
         }
     }
 

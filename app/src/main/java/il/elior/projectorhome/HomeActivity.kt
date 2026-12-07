@@ -213,7 +213,7 @@ class HomeActivity : Activity() {
         val alpha = if (focused) 1f else 0.75f
         s.ring.background = if (focused) GradientDrawable().apply {
             cornerRadius = 15 * density
-            setStroke((3 * density).toInt(), Color.WHITE, if (moving) 10 * density else 0f, if (moving) 6 * density else 0f)
+            setStroke((5 * density).toInt(), Color.WHITE, if (moving) 10 * density else 0f, if (moving) 6 * density else 0f)
         } else null
         s.card.elevation = if (focused) 6 * density else 0f
         if (animate) {
