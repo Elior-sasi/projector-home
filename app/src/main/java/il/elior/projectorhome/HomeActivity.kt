@@ -1,32 +1,56 @@
 package il.elior.projectorhome
 
 import android.app.Activity
+import android.app.SearchManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import java.util.concurrent.Executors
 
-class HomeActivity : Activity(), TileAdapter.Listener {
+class HomeActivity : Activity() {
+
+    companion object { const val PER_ROW = 4 }
+
+    private class Slot(val root: View) {
+        val ring: FrameLayout = root.findViewById(R.id.ring)
+        val card: FrameLayout = root.findViewById(R.id.card)
+        val banner: ImageView = root.findViewById(R.id.banner)
+        val icon: ImageView = root.findViewById(R.id.icon)
+        val fallbackName: TextView = root.findViewById(R.id.fallbackName)
+        val shine: View = root.findViewById(R.id.shine)
+    }
 
     private lateinit var shelf: ShelfView
     private lateinit var title: TextView
     private lateinit var subtitle: TextView
-    private lateinit var row: RecyclerView
-    private var adapter: TileAdapter? = null
+    private lateinit var slotsBox: LinearLayout
+    private lateinit var dots: LinearLayout
+    private val slots = ArrayList<Slot>()
+
+    private var items: MutableList<AppItem> = ArrayList()
+    private var page = 0
+    private var movingIndex = -1
+    private var lastFocusedKey: String? = null
+
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private var movingPos = -1
-    private var lastFocusedKey: String? = null
+    private val density by lazy { resources.displayMetrics.density }
 
     private val packagesChanged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = reload()
@@ -38,10 +62,18 @@ class HomeActivity : Activity(), TileAdapter.Listener {
         shelf = findViewById(R.id.shelf)
         title = findViewById(R.id.title)
         subtitle = findViewById(R.id.subtitle)
-        row = findViewById(R.id.row)
-        row.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
-        row.itemAnimator?.changeDuration = 0
-        row.setItemViewCacheSize(24)
+        slotsBox = findViewById(R.id.slots)
+        dots = findViewById(R.id.dots)
+
+        val inflater = LayoutInflater.from(this)
+        repeat(PER_ROW) { col ->
+            val v = inflater.inflate(R.layout.tile, slotsBox, false)
+            slotsBox.addView(v)
+            val s = Slot(v)
+            setupSlot(s, col)
+            slots += s
+        }
+        setupNav()
 
         registerReceiver(packagesChanged, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -60,38 +92,158 @@ class HomeActivity : Activity(), TileAdapter.Listener {
 
     override fun onResume() {
         super.onResume()
-        if (movingPos >= 0) endMove()
+        if (movingIndex >= 0) endMove()
     }
+
+    // ---------- נתונים ----------
 
     private fun reload() {
         io.execute {
-            val items = Apps.load(this)
-            main.post { show(items) }
+            val loaded = Apps.load(this)
+            main.post {
+                items = loaded.toMutableList()
+                val idx = items.indexOfFirst { it.key == lastFocusedKey }.coerceAtLeast(0)
+                showPage(idx / PER_ROW, focusCol = idx % PER_ROW)
+            }
         }
     }
 
-    private fun show(items: List<AppItem>) {
-        val a = TileAdapter(items.toMutableList(), this)
-        adapter = a
-        row.adapter = a
-        val start = items.indexOfFirst { it.key == lastFocusedKey }.coerceAtLeast(0)
-        if (items.isNotEmpty()) {
-            onFocus(items[start])
-            focusAt(start)
+    private val pageCount get() = (items.size + PER_ROW - 1) / PER_ROW
+
+    // ---------- שורה אחת של 4 ----------
+
+    private fun setupSlot(s: Slot, col: Int) {
+        val r = 10 * density
+        s.card.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) =
+                outline.setRoundRect(0, 0, view.width, view.height, r)
+        }
+        s.card.clipToOutline = true
+        s.shine.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.argb(30, 255, 255, 255), Color.TRANSPARENT),
+        )
+        s.ring.setOnFocusChangeListener { _, has ->
+            applyFocus(s, has, animate = true)
+            if (has) itemAt(col)?.let { onFocusItem(it) }
+        }
+        s.ring.setOnClickListener {
+            if (movingIndex >= 0) endMove() else itemAt(col)?.let { open(it) }
+        }
+        s.ring.setOnLongClickListener {
+            val idx = page * PER_ROW + col
+            if (idx < items.size && items[idx].key != Apps.SETTINGS_KEY) startMove(idx)
+            true
+        }
+        s.ring.setOnKeyListener { _, keyCode, e ->
+            if (e.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            if (movingIndex >= 0) return@setOnKeyListener moveKey(keyCode)
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (page < pageCount - 1) showPage(page + 1, col, animateDir = 1)
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (page > 0) { showPage(page - 1, col, animateDir = -1); true }
+                    else { findViewById<View>(R.id.navHome).requestFocus(); true }
+                }
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    // גלילה: בקצה השורה ממשיכים לשורה הבאה/הקודמת
+                    val rtl = slotsBox.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                    val forward = (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) == rtl
+                    val next = col + if (forward) 1 else -1
+                    when {
+                        next in 0 until PER_ROW && itemAt(next) != null -> false
+                        forward && page < pageCount - 1 -> { showPage(page + 1, 0, animateDir = 1); true }
+                        !forward && page > 0 -> { showPage(page - 1, PER_ROW - 1, animateDir = -1); true }
+                        else -> true
+                    }
+                }
+                else -> false
+            }
         }
     }
 
-    private fun focusAt(pos: Int) {
-        row.scrollToPosition(pos)
-        row.post {
-            val vh = row.findViewHolderForAdapterPosition(pos) as? TileAdapter.VH
-            vh?.ring?.requestFocus()
+    private fun itemAt(col: Int): AppItem? = items.getOrNull(page * PER_ROW + col)
+
+    private fun showPage(newPage: Int, focusCol: Int, animateDir: Int = 0) {
+        page = newPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        val bind = {
+            for (col in 0 until PER_ROW) bindSlot(slots[col], itemAt(col))
+            updateDots()
+            var c = focusCol
+            while (c > 0 && itemAt(c) == null) c--
+            slots[c].ring.requestFocus()
+            itemAt(c)?.let { onFocusItem(it) }
+            if (pageCount > 1) slotsBox.announceForAccessibility(getString(R.string.row_a11y, page + 1, pageCount))
+        }
+        if (animateDir == 0) { bind(); return }
+        val dy = 24 * density * animateDir
+        slotsBox.animate().alpha(0f).translationY(-dy).setDuration(110).withEndAction {
+            bind()
+            slotsBox.translationY = dy
+            slotsBox.animate().alpha(1f).translationY(0f).setDuration(160).start()
+        }.start()
+    }
+
+    private fun bindSlot(s: Slot, item: AppItem?) {
+        if (item == null) {
+            s.root.visibility = View.INVISIBLE
+            s.ring.isFocusable = false
+            return
+        }
+        s.root.visibility = View.VISIBLE
+        s.ring.isFocusable = true
+        s.card.setBackgroundColor(darker(item.color))
+        if (item.banner != null) {
+            s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
+            s.icon.visibility = View.GONE; s.fallbackName.visibility = View.GONE
+        } else {
+            s.banner.visibility = View.GONE
+            s.icon.setImageDrawable(item.icon); s.icon.visibility = View.VISIBLE
+            s.fallbackName.text = item.label; s.fallbackName.visibility = View.VISIBLE
+        }
+        val desc = if (item.subtitle.isEmpty()) item.label else "${item.label}, ${item.subtitle}"
+        s.ring.contentDescription = desc
+        applyFocus(s, s.ring.isFocused, animate = false)
+    }
+
+    private fun updateDots() {
+        dots.removeAllViews()
+        if (pageCount <= 1) return
+        val size = (9 * density).toInt()
+        for (i in 0 until pageCount) {
+            val d = View(this)
+            d.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(if (i == page) Color.WHITE else Color.argb(90, 255, 255, 255))
+            }
+            dots.addView(d, LinearLayout.LayoutParams(size, size).apply {
+                marginStart = (5 * density).toInt(); marginEnd = (5 * density).toInt()
+            })
         }
     }
 
-    // ---- Listener ----
+    /** הגדלה קטנה + צל רך + מסגרת לבנה, והשאר מעומעמים מעט. */
+    private fun applyFocus(s: Slot, focused: Boolean, animate: Boolean) {
+        val moving = focused && movingIndex >= 0
+        val scale = if (focused) 1.06f else 1f
+        val alpha = if (focused) 1f else 0.75f
+        s.ring.background = if (focused) GradientDrawable().apply {
+            cornerRadius = 15 * density
+            setStroke((3 * density).toInt(), Color.WHITE, if (moving) 10 * density else 0f, if (moving) 6 * density else 0f)
+        } else null
+        s.card.elevation = if (focused) 6 * density else 0f
+        if (animate) {
+            s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(160).start()
+            s.shine.animate().alpha(if (focused) 1f else 0f).setDuration(160).start()
+        } else {
+            s.ring.scaleX = scale; s.ring.scaleY = scale; s.ring.alpha = alpha
+            s.shine.alpha = if (focused) 1f else 0f
+        }
+    }
 
-    override fun onFocus(item: AppItem) {
+    private fun onFocusItem(item: AppItem) {
         lastFocusedKey = item.key
         shelf.show(item.color, item.logo)
         title.text = item.label
@@ -99,68 +251,96 @@ class HomeActivity : Activity(), TileAdapter.Listener {
         subtitle.visibility = if (item.subtitle.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    override fun onOpen(item: AppItem) {
-        try {
-            startActivity(item.intent)
-        } catch (e: Exception) {
-            Toast.makeText(this, "לא הצלחתי לפתוח את ${item.label}", Toast.LENGTH_SHORT).show()
+    private fun open(item: AppItem) {
+        try { startActivity(item.intent) }
+        catch (e: Exception) { Toast.makeText(this, "לא הצלחתי לפתוח את ${item.label}", Toast.LENGTH_SHORT).show() }
+    }
+
+    // ---------- פס עליון ----------
+
+    private fun setupNav() {
+        findViewById<View>(R.id.navHome).setOnClickListener { showPage(0, 0) }
+        findViewById<View>(R.id.navApps).setOnClickListener {
+            val play = packageManager.getLeanbackLaunchIntentForPackage("com.android.vending")
+                ?: packageManager.getLaunchIntentForPackage("com.android.vending")
+            if (play != null) startActivity(play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        findViewById<View>(R.id.navSearch).setOnClickListener { openSearch() }
+        findViewById<View>(R.id.navSettings).setOnClickListener {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        // מהפס העליון, למטה חוזר לשורה
+        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navSettings).forEach { id ->
+            findViewById<View>(id).setOnKeyListener { _, keyCode, e ->
+                if (e.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                    slots[0].ring.requestFocus(); true
+                } else false
+            }
         }
     }
 
-    override fun isMoving() = movingPos >= 0
+    private fun openSearch() {
+        val tries = listOf(
+            Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH),
+            Intent(Intent.ACTION_ASSIST),
+            Intent(Intent.ACTION_SEARCH_LONG_PRESS),
+        )
+        for (i in tries) {
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) {}
+        }
+        Toast.makeText(this, R.string.no_search, Toast.LENGTH_SHORT).show()
+    }
 
-    override fun onLongPress(position: Int) {
-        movingPos = position
-        refreshFocused(position)
-        val label = adapter?.items?.get(position)?.label ?: ""
-        val msg = getString(R.string.move_a11y, label)
-        row.announceForAccessibility(msg)
+    // ---------- הזזה (לחיצה ארוכה) ----------
+
+    private fun startMove(idx: Int) {
+        movingIndex = idx
+        slots[idx % PER_ROW].let { applyFocus(it, true, animate = false) }
+        val label = items[idx].label
+        slotsBox.announceForAccessibility(getString(R.string.move_a11y, label))
         Toast.makeText(this, R.string.move_hint, Toast.LENGTH_SHORT).show()
     }
 
-    override fun onMoveKey(position: Int, keyCode: Int): Boolean {
-        val a = adapter ?: return false
-        val rtl = row.layoutDirection == View.LAYOUT_DIRECTION_RTL
+    private fun moveKey(keyCode: Int): Boolean {
+        val rtl = slotsBox.layoutDirection == View.LAYOUT_DIRECTION_RTL
         val step = when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT -> if (rtl) 1 else -1
             KeyEvent.KEYCODE_DPAD_RIGHT -> if (rtl) -1 else 1
+            KeyEvent.KEYCODE_DPAD_DOWN -> PER_ROW
+            KeyEvent.KEYCODE_DPAD_UP -> -PER_ROW
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> { endMove(); return true }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> return true
             else -> return false
         }
-        val target = position + step
-        val lastMovable = a.items.indexOfLast { it.key != Apps.SETTINGS_KEY }
-        if (target < 0 || target > lastMovable) return true
-        val item = a.items.removeAt(position)
-        a.items.add(target, item)
-        a.notifyItemMoved(position, target)
-        movingPos = target
-        focusAt(target)
-        row.announceForAccessibility("${item.label}, מקום ${target + 1}")
+        val lastMovable = items.indexOfLast { it.key != Apps.SETTINGS_KEY }
+        val target = (movingIndex + step).coerceIn(0, lastMovable)
+        if (target == movingIndex) return true
+        val item = items.removeAt(movingIndex)
+        items.add(target, item)
+        movingIndex = target
+        val newPage = target / PER_ROW
+        showPage(newPage, target % PER_ROW, animateDir = if (newPage == page) 0 else (newPage - page).coerceIn(-1, 1))
+        slotsBox.announceForAccessibility("${item.label}, מקום ${target + 1}")
         return true
     }
 
     private fun endMove() {
-        val a = adapter ?: return
-        val pos = movingPos
-        movingPos = -1
-        Apps.saveOrder(this, a.items)
-        if (pos >= 0) refreshFocused(pos)
+        val idx = movingIndex
+        movingIndex = -1
+        Apps.saveOrder(this, items)
+        if (idx >= 0) applyFocus(slots[idx % PER_ROW], slots[idx % PER_ROW].ring.isFocused, animate = false)
         Toast.makeText(this, R.string.moved, Toast.LENGTH_SHORT).show()
     }
 
-    private fun refreshFocused(pos: Int) {
-        val vh = row.findViewHolderForAdapterPosition(pos) as? TileAdapter.VH ?: return
-        adapter?.applyFocus(vh, true, animate = false)
-    }
-
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (movingPos >= 0 && keyCode == KeyEvent.KEYCODE_BACK) { endMove(); return true }
+        if (movingIndex >= 0 && keyCode == KeyEvent.KEYCODE_BACK) { endMove(); return true }
         return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        // מסך הבית: חזור לא עושה כלום
+    override fun onBackPressed() { /* מסך הבית: חזור לא עושה כלום */ }
+
+    private fun darker(c: Int): Int {
+        val hsv = FloatArray(3); Color.colorToHSV(c, hsv); hsv[2] *= 0.8f
+        return Color.HSVToColor(hsv)
     }
 }

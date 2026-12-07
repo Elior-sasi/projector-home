@@ -4,8 +4,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:gravity="center_horizontal"
-    android:layout_marginLeft="10dp"
-    android:layout_marginRight="10dp"
+    android:layout_marginLeft="12dp"
+    android:layout_marginRight="12dp"
     android:clipChildren="false"
     android:clipToPadding="false">
 
@@ -58,15 +58,4 @@
         </FrameLayout>
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/label"
-        android:layout_width="196dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="center"
-        android:textColor="#FFFFFF"
-        android:textSize="18sp"
-        android:maxLines="1"
-        android:alpha="0"
-        android:importantForAccessibility="no" />
 </LinearLayout>

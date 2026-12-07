@@ -4,4 +4,9 @@
     <string name="move_hint">חצים כדי להזיז, OK לסיום</string>
     <string name="moved">הסדר נשמר</string>
     <string name="move_a11y">מצב הזזה: %1$s. חצים כדי להזיז, OK לסיום</string>
+    <string name="nav_home">בית</string>
+    <string name="nav_apps">אפליקציות</string>
+    <string name="nav_search">חיפוש</string>
+    <string name="row_a11y">שורה %1$d מתוך %2$d</string>
+    <string name="no_search">החיפוש לא זמין במכשיר הזה</string>
 </resources>

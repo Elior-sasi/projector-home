@@ -12,20 +12,38 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
-    <TextClock
-        android:id="@+id/clock"
-        android:layout_width="wrap_content"
+    <!-- פס עליון בסגנון Google TV -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|left"
-        android:layout_marginLeft="48dp"
-        android:layout_marginTop="32dp"
-        android:format12Hour="HH:mm"
-        android:format24Hour="HH:mm"
-        android:textColor="#FFFFFF"
-        android:textSize="28sp"
-        android:fontFamily="sans-serif-light"
-        android:shadowColor="#80000000"
-        android:shadowRadius="8" />
+        android:layout_gravity="top"
+        android:layout_marginTop="28dp"
+        android:paddingLeft="48dp"
+        android:paddingRight="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView android:id="@+id/navHome" style="@style/Chip" android:text="@string/nav_home" />
+        <TextView android:id="@+id/navApps" style="@style/Chip" android:text="@string/nav_apps" />
+        <TextView android:id="@+id/navSearch" style="@style/Chip" android:text="@string/nav_search" />
+
+        <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+        <TextView android:id="@+id/navSettings" style="@style/Chip"
+            android:text="@string/settings" />
+
+        <TextClock
+            android:id="@+id/clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#FFFFFF"
+            android:textSize="26sp"
+            android:fontFamily="sans-serif-light" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/titleBlock"
@@ -33,10 +51,9 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top|right"
         android:layout_marginRight="64dp"
-        android:layout_marginTop="120dp"
+        android:layout_marginTop="150dp"
         android:orientation="vertical"
-        android:gravity="right"
-        android:accessibilityLiveRegion="polite">
+        android:gravity="right">
 
         <TextView
             android:id="@+id/title"
@@ -46,6 +63,7 @@
             android:textSize="56sp"
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
+            android:importantForAccessibility="no"
             android:shadowColor="#99000000"
             android:shadowRadius="12" />
 
@@ -57,20 +75,30 @@
             android:textColor="#E6FFFFFF"
             android:textSize="20sp"
             android:maxLines="1"
+            android:importantForAccessibility="no"
             android:shadowColor="#99000000"
             android:shadowRadius="8" />
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/row"
+    <!-- שורה אחת של 4. למטה/למעלה מחליפים את הארבע במקום -->
+    <LinearLayout
+        android:id="@+id/slots"
         android:layout_width="match_parent"
-        android:layout_height="190dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginBottom="28dp"
+        android:layout_marginBottom="64dp"
+        android:paddingLeft="44dp"
+        android:paddingRight="44dp"
+        android:orientation="horizontal"
         android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingLeft="48dp"
-        android:paddingRight="48dp"
-        android:paddingTop="16dp"
-        android:descendantFocusability="afterDescendants" />
+        android:clipToPadding="false" />
+
+    <LinearLayout
+        android:id="@+id/dots"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="30dp"
+        android:orientation="horizontal"
+        android:importantForAccessibility="no" />
 </FrameLayout>
