@@ -97,9 +97,37 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (movingIndex >= 0) endMove()
+        checkUpdate()
+        main.removeCallbacks(periodicCheck)
+        main.postDelayed(periodicCheck, 30 * 60_000L)
+    }
+
+    override fun onPause() {
+        main.removeCallbacks(periodicCheck)
+        super.onPause()
+    }
+
+    /** בדיקה כל 30 דקות כל עוד מסך הבית פתוח */
+    private val periodicCheck = object : Runnable {
+        override fun run() { checkUpdate(); main.postDelayed(this, 30 * 60_000L) }
+    }
+
+    private var installing = false
+
+    /** עדכון אוטומטי: כשיש גרסה חדשה היא יורדת ומותקנת לבד. אם המערכת דורשת אישור, יופיע חלון. */
+    private fun checkUpdate() {
+        if (installing) return
         io.execute {
-            val v = Updater.checkForUpdate(this)
-            main.post { findViewById<View>(R.id.navUpdate).visibility = if (v != null) View.VISIBLE else View.GONE }
+            val v = Updater.checkForUpdate(this) ?: run {
+                main.post { findViewById<View>(R.id.navUpdate).visibility = View.GONE }
+                return@execute
+            }
+            main.post {
+                findViewById<View>(R.id.navUpdate).visibility = View.VISIBLE
+                Toast.makeText(this, R.string.updating, Toast.LENGTH_LONG).show()
+            }
+            installing = true
+            try { Updater.downloadAndInstall(this) } catch (e: Exception) { installing = false }
         }
     }
 

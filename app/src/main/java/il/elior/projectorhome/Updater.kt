@@ -27,6 +27,10 @@ object Updater {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(ctx.packageName)
+        // מאפשר לעדכונים הבאים לעבור בלי חלון אישור (אחרי שהעדכון הראשון הותקן דרך Beam עצמו)
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
             open(BASE + "projector-home.apk").use { input ->
