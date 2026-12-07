@@ -73,7 +73,7 @@ object Apps {
             } catch (e: Exception) { null }
             val icon = try { info.loadIcon(pm) } catch (e: Exception) { null }
             val color = dominantColor(banner ?: icon)
-            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", logoMask(banner ?: icon, banner != null))
+            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", null)
         }
 
         val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
@@ -142,21 +142,25 @@ object Apps {
      * הופך באנר ל"צללית" לבנה של הלוגו בלבד: כל פיקסל ששונה מצבע הרקע של הבאנר
      * נשאר, והרקע נעלם. כך הלוגו הענק ברקע לא נראה כמו ריבוע.
      */
-    fun logoMask(orig: Drawable?, isBanner: Boolean): Bitmap? {
-        if (orig == null) return null
+    fun logoMask(orig: Drawable?, isBanner: Boolean, targetH: Int): Bitmap? {
+        if (orig == null || targetH <= 0) return null
         val d = orig.constantState?.newDrawable()?.mutate() ?: orig
-        val w = if (isBanner) 320 else 180
-        val h = 180
+        if (d is BitmapDrawable) d.isFilterBitmap = true
+        // נבנה ישר בגודל שבו הוא מוצג, כדי שהקצוות יהיו חדים ולא מפוקסלים
+        val h = targetH
+        val w = if (isBanner) h * 16 / 9 else h
         val src = try {
             Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
                 val c = Canvas(it); d.setBounds(0, 0, w, h); d.draw(c)
             }
-        } catch (e: Exception) { return null }
+        } catch (e: Throwable) { return null }
         val px = IntArray(w * h)
         src.getPixels(px, 0, w, 0, 0, w, h)
+        src.recycle()
         val corners = intArrayOf(px[0], px[w - 1], px[(h - 1) * w], px[h * w - 1], px[2 * w + 2])
         val bg = corners.groupBy { it }.maxByOrNull { it.value.size }!!.key
         val bgOpaque = Color.alpha(bg) > 200
+        val out = ByteArray(w * h)
         var kept = 0
         for (i in px.indices) {
             val p = px[i]
@@ -165,12 +169,16 @@ object Apps {
                 (Math.abs(Color.red(p) - Color.red(bg)) + Math.abs(Color.green(p) - Color.green(bg)) +
                     Math.abs(Color.blue(p) - Color.blue(bg))) / 3f / 255f * (a / 255f)
             } else a / 255f
-            val m = ((diff - 0.08f) * 3f).coerceIn(0f, 1f)
+            // מעבר חלק (smoothstep) במקום חיתוך חד
+            val t = ((diff - 0.06f) / 0.24f).coerceIn(0f, 1f)
+            val m = t * t * (3 - 2 * t)
             if (m > 0.5f) kept++
-            px[i] = Color.argb((m * 255).toInt(), 255, 255, 255)
+            out[i] = (m * 255).toInt().toByte()
         }
         if (kept < px.size / 200) return null
-        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        val mask = Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8)
+        mask.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(out))
+        return mask
     }
 
     private fun toSmallBitmap(d: Drawable): Bitmap {

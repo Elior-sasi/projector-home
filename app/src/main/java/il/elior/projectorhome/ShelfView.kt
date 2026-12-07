@@ -97,13 +97,14 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
 
     private fun drawLogo(canvas: Canvas, bmp: Bitmap, alpha: Float, tint: Int, w: Float, h: Float, z: Float) {
         if (alpha <= 0.001f) return
-        val targetH = h * 0.62f * z
-        val targetW = targetH * bmp.width / bmp.height
+        val targetH = bmp.height * z
+        val targetW = bmp.width * z
         val left = -w * 0.03f
         val top = h * 0.0f
         dst.set(left, top, left + targetW, top + targetH)
+        // הלוגו הוא מסכה (ALPHA_8), אז הוא נצבע בצבע של ה-Paint
+        logoPaint.color = tint
         logoPaint.alpha = (alpha * 255).toInt()
-        logoPaint.colorFilter = android.graphics.PorterDuffColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN)
         canvas.drawBitmap(bmp, null, dst, logoPaint)
     }
 }

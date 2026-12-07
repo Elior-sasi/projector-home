@@ -48,6 +48,11 @@ class HomeActivity : Activity() {
     private var movingIndex = -1
     private var lastFocusedKey: String? = null
 
+    /** לוגואים ברזולוציה מלאה: נבנים רק לאפליקציה שעומדים עליה, ונשמרים 4 אחרונים. */
+    private val logoCache = object : LinkedHashMap<String, android.graphics.Bitmap?>(8, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, android.graphics.Bitmap?>) = size > 4
+    }
+
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val density by lazy { resources.displayMetrics.density }
@@ -124,7 +129,7 @@ class HomeActivity : Activity() {
         }
         s.card.clipToOutline = true
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(22 * density, 22 * density, android.graphics.Shader.TileMode.DECAL))
+            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(30 * density, 30 * density, android.graphics.Shader.TileMode.DECAL))
         }
         s.shine.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
@@ -203,7 +208,9 @@ class HomeActivity : Activity() {
         s.card.setBackgroundColor(darker(item.color))
         s.glow.background = GradientDrawable().apply {
             cornerRadius = 16 * density
-            setColor(Color.argb(150, Color.red(item.color), Color.green(item.color), Color.blue(item.color)))
+            val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
+            val c = Color.HSVToColor(hsv)
+            setColor(Color.argb(235, Color.red(c), Color.green(c), Color.blue(c)))
         }
         if (item.banner != null) {
             s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
@@ -223,7 +230,7 @@ class HomeActivity : Activity() {
     private fun applyFocus(s: Slot, focused: Boolean, animate: Boolean) {
         val moving = focused && movingIndex >= 0
         val scale = if (focused) (if (moving) 1.16f else 1.12f) else 1f
-        val alpha = if (focused) 1f else 0.55f
+        val alpha = if (focused) 1f else 0.35f
         s.ring.background = null
         s.card.elevation = if (focused) 16 * density else 0f
         s.ring.translationZ = if (focused) 8 * density else 0f
@@ -241,7 +248,18 @@ class HomeActivity : Activity() {
     private fun onFocusItem(item: AppItem) {
         if (lastFocusedKey == item.key && title.text.isNotEmpty()) return
         lastFocusedKey = item.key
-        shelf.show(item.color, item.logo)
+        val cached = logoCache[item.key]
+        shelf.show(item.color, cached)
+        if (cached == null && !logoCache.containsKey(item.key)) {
+            val targetH = (shelf.height * 0.62f).toInt()
+            io.execute {
+                val bmp = Apps.logoMask(item.banner ?: item.icon, item.banner != null, targetH)
+                main.post {
+                    logoCache[item.key] = bmp
+                    if (lastFocusedKey == item.key) shelf.show(item.color, bmp)
+                }
+            }
+        }
         // מעבר רך של הכותרת
         val block = findViewById<View>(R.id.titleBlock)
         block.animate().cancel()
