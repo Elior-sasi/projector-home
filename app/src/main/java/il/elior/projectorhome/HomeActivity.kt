@@ -157,7 +157,7 @@ class HomeActivity : Activity() {
         }
         s.card.clipToOutline = true
         if (android.os.Build.VERSION.SDK_INT >= 31) {
-            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(30 * density, 30 * density, android.graphics.Shader.TileMode.DECAL))
+            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(18 * density, 18 * density, android.graphics.Shader.TileMode.DECAL))
         }
         s.shine.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
@@ -242,7 +242,7 @@ class HomeActivity : Activity() {
             setColor(Color.argb(235, Color.red(gc), Color.green(gc), Color.blue(gc)))
         }
         s.glow.background = android.graphics.drawable.InsetDrawable(
-            shape, (40 * density).toInt(), (40 * density).toInt(), (40 * density).toInt(), (30 * density).toInt())
+            shape, (42 * density).toInt(), (30 * density).toInt(), (42 * density).toInt(), (26 * density).toInt())
         if (item.banner != null) {
             s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
             s.icon.visibility = View.GONE; s.fallbackName.visibility = View.GONE

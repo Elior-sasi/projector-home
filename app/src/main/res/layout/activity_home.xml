@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/floor"
+    android:clipChildren="false"
     android:layoutDirection="rtl">
 
     <il.elior.projectorhome.ShelfView
@@ -91,7 +92,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginBottom="40dp"
+        android:layout_marginBottom="0dp"
+        android:paddingBottom="40dp"
         android:paddingLeft="34dp"
         android:paddingRight="34dp"
         android:orientation="horizontal"
