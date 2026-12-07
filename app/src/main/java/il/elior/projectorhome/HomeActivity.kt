@@ -92,13 +92,18 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (movingIndex >= 0) endMove()
+        io.execute {
+            val v = Updater.checkForUpdate(this)
+            main.post { findViewById<View>(R.id.navUpdate).visibility = if (v != null) View.VISIBLE else View.GONE }
+        }
     }
 
     // ---------- נתונים ----------
 
     private fun reload() {
         io.execute {
-            val loaded = Apps.load(this)
+            val hidden = Apps.hidden(this)
+            val loaded = Apps.load(this).filter { it.key !in hidden }
             main.post {
                 items = loaded.toMutableList()
                 val idx = items.indexOfFirst { it.key == lastFocusedKey }.coerceAtLeast(0)
@@ -134,7 +139,7 @@ class HomeActivity : Activity() {
         }
         s.ring.setOnLongClickListener {
             val idx = page * PER_ROW + col
-            if (idx < items.size && items[idx].key != Apps.SETTINGS_KEY) startMove(idx)
+            if (idx < items.size) showAppMenu(idx)
             true
         }
         s.ring.setOnKeyListener { _, keyCode, e ->
@@ -257,17 +262,21 @@ class HomeActivity : Activity() {
 
     private fun setupNav() {
         findViewById<View>(R.id.navHome).setOnClickListener { showPage(0, 0) }
-        findViewById<View>(R.id.navApps).setOnClickListener {
-            val play = packageManager.getLeanbackLaunchIntentForPackage("com.android.vending")
-                ?: packageManager.getLaunchIntentForPackage("com.android.vending")
-            if (play != null) startActivity(play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        findViewById<View>(R.id.navApps).setOnClickListener { showAppsMenu() }
+        findViewById<View>(R.id.navClean).setOnClickListener { cleanMemory() }
+        findViewById<View>(R.id.navUpdate).setOnClickListener {
+            Toast.makeText(this, R.string.updating, Toast.LENGTH_LONG).show()
+            io.execute {
+                try { Updater.downloadAndInstall(this) }
+                catch (e: Exception) { main.post { Toast.makeText(this, "העדכון לא הצליח", Toast.LENGTH_LONG).show() } }
+            }
         }
         findViewById<View>(R.id.navSearch).setOnClickListener { openSearch() }
         findViewById<View>(R.id.navSettings).setOnClickListener {
             startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         // מהפס העליון, למטה חוזר לשורה
-        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navSettings).forEach { id ->
+        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navClean, R.id.navUpdate, R.id.navSettings).forEach { id ->
             findViewById<View>(id).setOnKeyListener { _, keyCode, e ->
                 if (e.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     slots[0].ring.requestFocus(); true
@@ -288,7 +297,82 @@ class HomeActivity : Activity() {
         Toast.makeText(this, R.string.no_search, Toast.LENGTH_SHORT).show()
     }
 
-    // ---------- הזזה (לחיצה ארוכה) ----------
+    // ---------- תפריטים ----------
+
+    private fun dialog() = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+
+    /** לחיצה ארוכה על אפליקציה: הזזה, הסתרה, מידע. */
+    private fun showAppMenu(idx: Int) {
+        val item = items[idx]
+        dialog().setTitle(item.label)
+            .setItems(arrayOf(getString(R.string.menu_move), getString(R.string.menu_hide), getString(R.string.menu_info))) { _, which ->
+                when (which) {
+                    0 -> startMove(idx)
+                    1 -> {
+                        Apps.setHidden(this, item.key, true)
+                        Toast.makeText(this, getString(R.string.hidden_done, item.label), Toast.LENGTH_LONG).show()
+                        reload()
+                    }
+                    2 -> startActivity(
+                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + item.key))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }.show()
+    }
+
+    /** "אפליקציות": Google Play, או החזרה של אפליקציות מוסתרות. */
+    private fun showAppsMenu() {
+        val hidden = Apps.hidden(this)
+        dialog().setItems(arrayOf(getString(R.string.apps_play), getString(R.string.apps_hidden, hidden.size))) { _, which ->
+            if (which == 0) {
+                val play = packageManager.getLeanbackLaunchIntentForPackage("com.android.vending")
+                    ?: packageManager.getLaunchIntentForPackage("com.android.vending")
+                if (play != null) startActivity(play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else showHiddenApps()
+        }.show()
+    }
+
+    private fun showHiddenApps() {
+        io.execute {
+            val hidden = Apps.hidden(this)
+            val list = Apps.load(this).filter { it.key in hidden }
+            main.post {
+                if (list.isEmpty()) { Toast.makeText(this, R.string.hidden_none, Toast.LENGTH_SHORT).show(); return@post }
+                dialog().setTitle(R.string.hidden_title)
+                    .setItems(list.map { it.label }.toTypedArray()) { _, which ->
+                        Apps.setHidden(this, list[which].key, false)
+                        lastFocusedKey = list[which].key
+                        reload()
+                    }.show()
+            }
+        }
+    }
+
+    /** ניקוי זיכרון: סוגר אפליקציות שרצות ברקע (לא את זו שפתוחה). */
+    private fun cleanMemory() {
+        io.execute {
+            val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+            val before = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
+            var count = 0
+            val pm = packageManager
+            for (info in pm.getInstalledApplications(0)) {
+                if (info.packageName == packageName) continue
+                if (info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0) continue
+                am.killBackgroundProcesses(info.packageName); count++
+            }
+            Thread.sleep(1500)
+            val after = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
+            val freedMb = ((after - before) / (1024 * 1024)).coerceAtLeast(0).toInt()
+            main.post {
+                val msg = getString(R.string.cleaned, freedMb)
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                slotsBox.announceForAccessibility(msg)
+            }
+        }
+    }
+
+    // ---------- הזזה ----------
 
     private fun startMove(idx: Int) {
         movingIndex = idx

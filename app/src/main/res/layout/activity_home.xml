@@ -27,8 +27,12 @@
         <TextView android:id="@+id/navHome" style="@style/Chip" android:text="@string/nav_home" />
         <TextView android:id="@+id/navApps" style="@style/Chip" android:text="@string/nav_apps" />
         <TextView android:id="@+id/navSearch" style="@style/Chip" android:text="@string/nav_search" />
+        <TextView android:id="@+id/navClean" style="@style/Chip" android:text="@string/nav_clean" />
 
         <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+
+        <TextView android:id="@+id/navUpdate" style="@style/Chip"
+            android:text="@string/nav_update" android:visibility="gone" />
 
         <TextView android:id="@+id/navSettings" style="@style/Chip"
             android:text="@string/settings" />

@@ -11,10 +11,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
       - run: gradle :app:assembleRelease --no-daemon
-      - run: cp app/build/outputs/apk/release/app-release.apk projector-home.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk projector-home.apk && echo ${{ github.run_number }} > version.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: latest
-          files: projector-home.apk
+          files: |
+            projector-home.apk
+            version.txt
           make_latest: true

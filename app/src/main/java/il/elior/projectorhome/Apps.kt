@@ -95,9 +95,19 @@ object Apps {
     }
 
     fun saveOrder(ctx: Context, items: List<AppItem>) {
-        prefs(ctx).edit()
-            .putString("order", items.filter { it.key != SETTINGS_KEY }.joinToString(",") { it.key })
-            .apply()
+        // שומרים גם את המקום של האפליקציות המוסתרות, כדי שיחזרו לאותו מקום
+        val visible = items.map { it.key }
+        val old = prefs(ctx).getString("order", null)?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+        val merged = visible + old.filter { it !in visible }
+        prefs(ctx).edit().putString("order", merged.joinToString(",")).apply()
+    }
+
+    fun hidden(ctx: Context): Set<String> = prefs(ctx).getStringSet("hidden", emptySet()) ?: emptySet()
+
+    fun setHidden(ctx: Context, key: String, hide: Boolean) {
+        val set = hidden(ctx).toMutableSet()
+        if (hide) set.add(key) else set.remove(key)
+        prefs(ctx).edit().putStringSet("hidden", set).apply()
     }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("home", Context.MODE_PRIVATE)

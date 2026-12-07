@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">מסך הבית</string>
+    <string name="app_name">Beam</string>
     <string name="settings">הגדרות</string>
     <string name="move_hint">חצים כדי להזיז, OK לסיום</string>
     <string name="moved">הסדר נשמר</string>
@@ -9,4 +9,16 @@
     <string name="nav_search">חיפוש</string>
     <string name="row_a11y">שורה %1$d מתוך %2$d</string>
     <string name="no_search">החיפוש לא זמין במכשיר הזה</string>
+    <string name="nav_clean">ניקוי זיכרון</string>
+    <string name="nav_update">עדכון זמין</string>
+    <string name="menu_move">הזזה</string>
+    <string name="menu_hide">הסתרה</string>
+    <string name="menu_info">מידע על האפליקציה</string>
+    <string name="apps_play">Google Play</string>
+    <string name="apps_hidden">אפליקציות מוסתרות (%1$d)</string>
+    <string name="hidden_title">לחץ על אפליקציה כדי להחזיר אותה</string>
+    <string name="hidden_none">אין אפליקציות מוסתרות</string>
+    <string name="hidden_done">%1$s הוסתרה. אפשר להחזיר מ"אפליקציות"</string>
+    <string name="cleaned">הזיכרון נוקה. פונו %1$d MB</string>
+    <string name="updating">מוריד את הגרסה החדשה…</string>
 </resources>
