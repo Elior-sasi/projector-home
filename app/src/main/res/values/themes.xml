@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Home" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:colorAccent">#FFFFFF</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+</resources>
