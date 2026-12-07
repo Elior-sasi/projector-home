@@ -234,7 +234,7 @@ class HomeActivity : Activity() {
         // הזוהר: צל מובנה של Android בצבע האפליקציה. המערכת מציירת אותו רך, בלי טשטוש ידני
         val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
         val gc = Color.HSVToColor(hsv)
-        s.card.outlineSpotShadowColor = gc
+        s.card.outlineSpotShadowColor = Color.TRANSPARENT
         s.card.outlineAmbientShadowColor = gc
         s.glow.background = null
         if (item.banner != null) {
@@ -257,7 +257,7 @@ class HomeActivity : Activity() {
         val scale = if (focused) (if (moving) 1.16f else 1.12f) else 1f
         val alpha = if (focused) 1f else 0.35f
         s.ring.background = null
-        s.card.elevation = if (focused) 28 * density else 0f
+        s.card.elevation = if (focused) 24 * density else 0f
         s.ring.translationZ = if (focused) 8 * density else 0f
         if (animate) {
             s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(180).start()
