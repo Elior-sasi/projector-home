@@ -18,6 +18,7 @@ data class AppItem(
     val icon: Drawable?,
     val color: Int,
     val subtitle: String,
+    val logo: Bitmap?,
 )
 
 object Apps {
@@ -72,7 +73,7 @@ object Apps {
             } catch (e: Exception) { null }
             val icon = try { info.loadIcon(pm) } catch (e: Exception) { null }
             val color = dominantColor(banner ?: icon)
-            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "")
+            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", logoMask(banner ?: icon, banner != null))
         }
 
         val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
@@ -84,7 +85,7 @@ object Apps {
         val settingsItem = AppItem(
             SETTINGS_KEY, ctx.getString(R.string.settings), settings,
             null, ctx.getDrawable(android.R.drawable.ic_menu_manage),
-            Color.rgb(70, 74, 84), "המקרן, הרשת והאפליקציות",
+            Color.rgb(70, 74, 84), "המקרן, הרשת והאפליקציות", null,
         )
 
         return applyOrder(ctx, items) + settingsItem
@@ -131,6 +132,41 @@ object Apps {
         hsv[1] = hsv[1].coerceAtLeast(0.55f)
         hsv[2] = hsv[2].coerceIn(0.55f, 0.9f)
         return Color.HSVToColor(hsv)
+    }
+
+    /**
+     * הופך באנר ל"צללית" לבנה של הלוגו בלבד: כל פיקסל ששונה מצבע הרקע של הבאנר
+     * נשאר, והרקע נעלם. כך הלוגו הענק ברקע לא נראה כמו ריבוע.
+     */
+    fun logoMask(orig: Drawable?, isBanner: Boolean): Bitmap? {
+        if (orig == null) return null
+        val d = orig.constantState?.newDrawable()?.mutate() ?: orig
+        val w = if (isBanner) 320 else 180
+        val h = 180
+        val src = try {
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                val c = Canvas(it); d.setBounds(0, 0, w, h); d.draw(c)
+            }
+        } catch (e: Exception) { return null }
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        val corners = intArrayOf(px[0], px[w - 1], px[(h - 1) * w], px[h * w - 1], px[2 * w + 2])
+        val bg = corners.groupBy { it }.maxByOrNull { it.value.size }!!.key
+        val bgOpaque = Color.alpha(bg) > 200
+        var kept = 0
+        for (i in px.indices) {
+            val p = px[i]
+            val a = Color.alpha(p)
+            val diff = if (bgOpaque) {
+                (Math.abs(Color.red(p) - Color.red(bg)) + Math.abs(Color.green(p) - Color.green(bg)) +
+                    Math.abs(Color.blue(p) - Color.blue(bg))) / 3f / 255f * (a / 255f)
+            } else a / 255f
+            val m = ((diff - 0.08f) * 3f).coerceIn(0f, 1f)
+            if (m > 0.5f) kept++
+            px[i] = Color.argb((m * 255).toInt(), 255, 255, 255)
+        }
+        if (kept < px.size / 200) return null
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
     private fun toSmallBitmap(d: Drawable): Bitmap {

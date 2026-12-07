@@ -93,7 +93,7 @@ class HomeActivity : Activity(), TileAdapter.Listener {
 
     override fun onFocus(item: AppItem) {
         lastFocusedKey = item.key
-        shelf.setColor(item.color)
+        shelf.show(item.color, item.logo)
         title.text = item.label
         subtitle.text = item.subtitle
         subtitle.visibility = if (item.subtitle.isEmpty()) View.GONE else View.VISIBLE
