@@ -27,6 +27,9 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
     private var fade = 1f
     private var colorAnim: ValueAnimator? = null
     private var fadeAnim: ValueAnimator? = null
+    private var zoomAnim: ValueAnimator? = null
+    private var zoom = 1f
+    private var oldZoom = 1f
 
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val logoPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -47,9 +50,19 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
             oldLogo = logo
             logo = newLogo
             fade = 0f
+            oldZoom = zoom
             fadeAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = 380
+                duration = 700
                 addUpdateListener { fade = it.animatedValue as Float; invalidate() }
+                start()
+            }
+            // הלוגו נכנס ומתקרב לאט, כמו פתיח של סרט
+            zoomAnim?.cancel()
+            zoom = 1f
+            zoomAnim = ValueAnimator.ofFloat(1f, 1.12f).apply {
+                duration = 6000
+                interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+                addUpdateListener { zoom = it.animatedValue as Float; invalidate() }
                 start()
             }
         }
@@ -87,13 +100,13 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
 
         // לוגו ענק ומעומעם, בצד הנגדי לכותרת
         val tint = light(color)
-        oldLogo?.let { drawLogo(canvas, it, (1f - fade) * 0.22f, tint, w, h) }
-        logo?.let { drawLogo(canvas, it, fade * 0.22f, tint, w, h) }
+        oldLogo?.let { drawLogo(canvas, it, (1f - fade) * 0.22f, tint, w, h, oldZoom) }
+        logo?.let { drawLogo(canvas, it, fade * 0.22f, tint, w, h, zoom) }
     }
 
-    private fun drawLogo(canvas: Canvas, bmp: Bitmap, alpha: Float, tint: Int, w: Float, h: Float) {
+    private fun drawLogo(canvas: Canvas, bmp: Bitmap, alpha: Float, tint: Int, w: Float, h: Float, z: Float) {
         if (alpha <= 0.001f) return
-        val targetH = h * 0.62f
+        val targetH = h * 0.62f * z
         val targetW = targetH * bmp.width / bmp.height
         val left = -w * 0.03f
         val top = h * 0.0f

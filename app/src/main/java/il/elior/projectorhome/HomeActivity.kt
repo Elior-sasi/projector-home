@@ -40,7 +40,6 @@ class HomeActivity : Activity() {
     private lateinit var title: TextView
     private lateinit var subtitle: TextView
     private lateinit var slotsBox: LinearLayout
-    private lateinit var dots: LinearLayout
     private val slots = ArrayList<Slot>()
 
     private var items: MutableList<AppItem> = ArrayList()
@@ -63,7 +62,6 @@ class HomeActivity : Activity() {
         title = findViewById(R.id.title)
         subtitle = findViewById(R.id.subtitle)
         slotsBox = findViewById(R.id.slots)
-        dots = findViewById(R.id.dots)
 
         val inflater = LayoutInflater.from(this)
         repeat(PER_ROW) { col ->
@@ -170,7 +168,6 @@ class HomeActivity : Activity() {
         page = newPage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
         val bind = {
             for (col in 0 until PER_ROW) bindSlot(slots[col], itemAt(col))
-            updateDots()
             var c = focusCol
             while (c > 0 && itemAt(c) == null) c--
             slots[c].ring.requestFocus()
@@ -208,21 +205,6 @@ class HomeActivity : Activity() {
         applyFocus(s, s.ring.isFocused, animate = false)
     }
 
-    private fun updateDots() {
-        dots.removeAllViews()
-        if (pageCount <= 1) return
-        val size = (9 * density).toInt()
-        for (i in 0 until pageCount) {
-            val d = View(this)
-            d.background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(if (i == page) Color.WHITE else Color.argb(90, 255, 255, 255))
-            }
-            dots.addView(d, LinearLayout.LayoutParams(size, size).apply {
-                marginStart = (5 * density).toInt(); marginEnd = (5 * density).toInt()
-            })
-        }
-    }
 
     /** הגדלה קטנה + צל רך + מסגרת לבנה, והשאר מעומעמים מעט. */
     private fun applyFocus(s: Slot, focused: Boolean, animate: Boolean) {
