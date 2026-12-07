@@ -34,6 +34,7 @@ class HomeActivity : Activity() {
         val icon: ImageView = root.findViewById(R.id.icon)
         val fallbackName: TextView = root.findViewById(R.id.fallbackName)
         val shine: View = root.findViewById(R.id.shine)
+        val glow: View = root.findViewById(R.id.glow)
     }
 
     private lateinit var shelf: ShelfView
@@ -117,6 +118,9 @@ class HomeActivity : Activity() {
                 outline.setRoundRect(0, 0, view.width, view.height, r)
         }
         s.card.clipToOutline = true
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(22 * density, 22 * density, android.graphics.Shader.TileMode.DECAL))
+        }
         s.shine.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.argb(30, 255, 255, 255), Color.TRANSPARENT),
@@ -192,6 +196,10 @@ class HomeActivity : Activity() {
         s.root.visibility = View.VISIBLE
         s.ring.isFocusable = true
         s.card.setBackgroundColor(darker(item.color))
+        s.glow.background = GradientDrawable().apply {
+            cornerRadius = 16 * density
+            setColor(Color.argb(150, Color.red(item.color), Color.green(item.color), Color.blue(item.color)))
+        }
         if (item.banner != null) {
             s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
             s.icon.visibility = View.GONE; s.fallbackName.visibility = View.GONE
@@ -206,21 +214,21 @@ class HomeActivity : Activity() {
     }
 
 
-    /** הגדלה קטנה + צל רך + מסגרת לבנה, והשאר מעומעמים מעט. */
+    /** א': הנבחר גדל, מקבל צל עמוק וזוהר רך בצבע שלו מתחתיו. השאר מעומעמים. בלי קווים. */
     private fun applyFocus(s: Slot, focused: Boolean, animate: Boolean) {
         val moving = focused && movingIndex >= 0
-        val scale = if (focused) 1.06f else 1f
-        val alpha = if (focused) 1f else 0.75f
-        s.ring.background = if (focused) GradientDrawable().apply {
-            cornerRadius = 15 * density
-            setStroke((5 * density).toInt(), Color.WHITE, if (moving) 10 * density else 0f, if (moving) 6 * density else 0f)
-        } else null
-        s.card.elevation = if (focused) 6 * density else 0f
+        val scale = if (focused) (if (moving) 1.16f else 1.12f) else 1f
+        val alpha = if (focused) 1f else 0.55f
+        s.ring.background = null
+        s.card.elevation = if (focused) 16 * density else 0f
+        s.ring.translationZ = if (focused) 8 * density else 0f
         if (animate) {
-            s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(160).start()
-            s.shine.animate().alpha(if (focused) 1f else 0f).setDuration(160).start()
+            s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(180).start()
+            s.glow.animate().alpha(if (focused) 1f else 0f).setDuration(220).start()
+            s.shine.animate().alpha(if (focused) 1f else 0f).setDuration(180).start()
         } else {
             s.ring.scaleX = scale; s.ring.scaleY = scale; s.ring.alpha = alpha
+            s.glow.alpha = if (focused) 1f else 0f
             s.shine.alpha = if (focused) 1f else 0f
         }
     }
