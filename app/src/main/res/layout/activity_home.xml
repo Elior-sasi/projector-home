@@ -19,8 +19,8 @@
         android:layout_height="wrap_content"
         android:layout_gravity="top"
         android:layout_marginTop="28dp"
-        android:paddingLeft="48dp"
-        android:paddingRight="56dp"
+        android:paddingLeft="62dp"
+        android:paddingRight="62dp"
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
@@ -42,7 +42,7 @@
             android:format24Hour="HH:mm"
             android:textColor="#FFFFFF"
             android:textSize="26sp"
-            android:fontFamily="sans-serif-light" />
+            android:fontFamily="@font/heebo_light" />
     </LinearLayout>
 
     <LinearLayout
@@ -50,7 +50,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|right"
-        android:layout_marginRight="64dp"
+        android:layout_marginRight="62dp"
         android:layout_marginTop="150dp"
         android:orientation="vertical"
         android:gravity="right">
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:textColor="#FFFFFF"
             android:textSize="56sp"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/heebo_medium"
             android:maxLines="1"
             android:importantForAccessibility="no"
             android:shadowColor="#99000000"
@@ -74,6 +74,7 @@
             android:layout_marginTop="4dp"
             android:textColor="#E6FFFFFF"
             android:textSize="20sp"
+            android:fontFamily="@font/heebo_regular"
             android:maxLines="1"
             android:importantForAccessibility="no"
             android:shadowColor="#99000000"

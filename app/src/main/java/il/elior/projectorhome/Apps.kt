@@ -81,14 +81,8 @@ object Apps {
             add(ComponentName(ri.activityInfo.packageName, ri.activityInfo.name), true)
         }
 
-        val settings = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val settingsItem = AppItem(
-            SETTINGS_KEY, ctx.getString(R.string.settings), settings,
-            null, ctx.getDrawable(android.R.drawable.ic_menu_manage),
-            Color.rgb(70, 74, 84), "המקרן, הרשת והאפליקציות", null,
-        )
 
-        return applyOrder(ctx, items) + settingsItem
+        return applyOrder(ctx, items)
     }
 
     private fun applyOrder(ctx: Context, items: List<AppItem>): List<AppItem> {

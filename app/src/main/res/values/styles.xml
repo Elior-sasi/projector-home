@@ -8,6 +8,7 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
         <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">@font/heebo_regular</item>
         <item name="android:textColor">@color/chip_text</item>
         <item name="android:background">@drawable/chip_bg</item>
         <item name="android:focusable">true</item>

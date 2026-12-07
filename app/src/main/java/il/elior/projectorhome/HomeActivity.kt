@@ -234,11 +234,18 @@ class HomeActivity : Activity() {
     }
 
     private fun onFocusItem(item: AppItem) {
+        if (lastFocusedKey == item.key && title.text.isNotEmpty()) return
         lastFocusedKey = item.key
         shelf.show(item.color, item.logo)
-        title.text = item.label
-        subtitle.text = item.subtitle
-        subtitle.visibility = if (item.subtitle.isEmpty()) View.GONE else View.VISIBLE
+        // מעבר רך של הכותרת
+        val block = findViewById<View>(R.id.titleBlock)
+        block.animate().cancel()
+        block.animate().alpha(0f).setDuration(90).withEndAction {
+            title.text = item.label
+            subtitle.text = item.subtitle
+            subtitle.visibility = if (item.subtitle.isEmpty()) View.GONE else View.VISIBLE
+            block.animate().alpha(1f).setDuration(180).start()
+        }.start()
     }
 
     private fun open(item: AppItem) {
