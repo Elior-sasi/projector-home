@@ -156,9 +156,6 @@ class HomeActivity : Activity() {
                 outline.setRoundRect(0, 0, view.width, view.height, r)
         }
         s.card.clipToOutline = true
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            s.glow.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(18 * density, 18 * density, android.graphics.Shader.TileMode.DECAL))
-        }
         s.shine.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.argb(30, 255, 255, 255), Color.TRANSPARENT),
@@ -234,15 +231,12 @@ class HomeActivity : Activity() {
         s.root.visibility = View.VISIBLE
         s.ring.isFocusable = true
         s.card.setBackgroundColor(darker(item.color))
-        // הזוהר מצויר בתוך שוליים פנימיים, כדי שלטשטוש יהיה מקום להתפזר ולא ייחתך לריבוע
+        // הזוהר: צל מובנה של Android בצבע האפליקציה. המערכת מציירת אותו רך, בלי טשטוש ידני
         val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
         val gc = Color.HSVToColor(hsv)
-        val shape = GradientDrawable().apply {
-            cornerRadius = 16 * density
-            setColor(Color.argb(235, Color.red(gc), Color.green(gc), Color.blue(gc)))
-        }
-        s.glow.background = android.graphics.drawable.InsetDrawable(
-            shape, (42 * density).toInt(), (30 * density).toInt(), (42 * density).toInt(), (26 * density).toInt())
+        s.card.outlineSpotShadowColor = gc
+        s.card.outlineAmbientShadowColor = gc
+        s.glow.background = null
         if (item.banner != null) {
             s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
             s.icon.visibility = View.GONE; s.fallbackName.visibility = View.GONE
@@ -263,15 +257,13 @@ class HomeActivity : Activity() {
         val scale = if (focused) (if (moving) 1.16f else 1.12f) else 1f
         val alpha = if (focused) 1f else 0.35f
         s.ring.background = null
-        s.card.elevation = if (focused) 16 * density else 0f
+        s.card.elevation = if (focused) 28 * density else 0f
         s.ring.translationZ = if (focused) 8 * density else 0f
         if (animate) {
             s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(180).start()
-            s.glow.animate().alpha(if (focused) 1f else 0f).setDuration(220).start()
             s.shine.animate().alpha(if (focused) 1f else 0f).setDuration(180).start()
         } else {
             s.ring.scaleX = scale; s.ring.scaleY = scale; s.ring.alpha = alpha
-            s.glow.alpha = if (focused) 1f else 0f
             s.shine.alpha = if (focused) 1f else 0f
         }
     }
