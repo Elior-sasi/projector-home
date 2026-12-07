@@ -206,12 +206,15 @@ class HomeActivity : Activity() {
         s.root.visibility = View.VISIBLE
         s.ring.isFocusable = true
         s.card.setBackgroundColor(darker(item.color))
-        s.glow.background = GradientDrawable().apply {
+        // הזוהר מצויר בתוך שוליים פנימיים, כדי שלטשטוש יהיה מקום להתפזר ולא ייחתך לריבוע
+        val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
+        val gc = Color.HSVToColor(hsv)
+        val shape = GradientDrawable().apply {
             cornerRadius = 16 * density
-            val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
-            val c = Color.HSVToColor(hsv)
-            setColor(Color.argb(235, Color.red(c), Color.green(c), Color.blue(c)))
+            setColor(Color.argb(235, Color.red(gc), Color.green(gc), Color.blue(gc)))
         }
+        s.glow.background = android.graphics.drawable.InsetDrawable(
+            shape, (40 * density).toInt(), (40 * density).toInt(), (40 * density).toInt(), (30 * density).toInt())
         if (item.banner != null) {
             s.banner.setImageDrawable(item.banner); s.banner.visibility = View.VISIBLE
             s.icon.visibility = View.GONE; s.fallbackName.visibility = View.GONE
