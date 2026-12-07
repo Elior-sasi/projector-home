@@ -232,8 +232,9 @@ class HomeActivity : Activity() {
         s.ring.isFocusable = true
         s.card.setBackgroundColor(darker(item.color))
         // הזוהר: צל מובנה של Android בצבע האפליקציה. המערכת מציירת אותו רך, בלי טשטוש ידני
-        val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv); hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f)
-        val gc = Color.HSVToColor(hsv)
+        val hsv = FloatArray(3); Color.colorToHSV(item.color, hsv)
+        // אפליקציה בלי צבע (לבן/אפור/שחור) מקבלת הילה לבנה, לא כחולה
+        val gc = if (item.colorless) Color.WHITE else { hsv[2] = 1f; hsv[1] = hsv[1].coerceAtLeast(0.6f); Color.HSVToColor(hsv) }
         s.card.outlineSpotShadowColor = Color.TRANSPARENT
         s.card.outlineAmbientShadowColor = gc
         s.glow.background = null

@@ -19,6 +19,7 @@ data class AppItem(
     val color: Int,
     val subtitle: String,
     val logo: Bitmap?,
+    val colorless: Boolean = false,
 )
 
 object Apps {
@@ -51,6 +52,7 @@ object Apps {
     )
 
     const val SETTINGS_KEY = "__settings__"
+    val FALLBACK = Color.rgb(60, 64, 72)
 
     fun load(ctx: Context): List<AppItem> {
         val pm = ctx.packageManager
@@ -73,7 +75,8 @@ object Apps {
             } catch (e: Exception) { null }
             val icon = try { info.loadIcon(pm) } catch (e: Exception) { null }
             val color = dominantColor(banner ?: icon)
-            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", null)
+            val colorless = color == FALLBACK
+            items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", null, colorless)
         }
 
         val leanback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
@@ -114,7 +117,7 @@ object Apps {
 
     /** צבע דומיננטי ורווי מתוך הבאנר או האייקון. */
     fun dominantColor(d: Drawable?): Int {
-        val fallback = Color.rgb(60, 64, 72)
+        val fallback = FALLBACK
         if (d == null) return fallback
         val bmp = try { toSmallBitmap(d) } catch (e: Exception) { return fallback }
         val buckets = HashMap<Int, FloatArray>() // hue bucket -> [weight, r, g, b]
