@@ -246,14 +246,32 @@ class BeamService : AccessibilityService() {
         when (e.keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE -> {
                 if (e.action == KeyEvent.ACTION_DOWN) {
-                    val dir = when (e.keyCode) {
-                        KeyEvent.KEYCODE_VOLUME_UP -> AudioManager.ADJUST_RAISE
-                        KeyEvent.KEYCODE_VOLUME_DOWN -> AudioManager.ADJUST_LOWER
-                        else -> AudioManager.ADJUST_TOGGLE_MUTE
+                    val S = AudioManager.STREAM_MUSIC
+                    val prefs = getSharedPreferences("vol", MODE_PRIVATE)
+                    // השתק משלנו: עוצמה 0 ושמירת העוצמה הקודמת. ככה המקרן לא מקבל "השתק" ולא מציג את שלו.
+                    if (audio.isStreamMute(S)) audio.adjustStreamVolume(S, AudioManager.ADJUST_UNMUTE, 0)
+                    val saved = prefs.getInt("restore", -1)
+                    val cur = audio.getStreamVolume(S)
+                    when (e.keyCode) {
+                        KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                            if (cur == 0) {
+                                audio.setStreamVolume(S, if (saved > 0) saved else 5, 0)
+                                prefs.edit().remove("restore").apply()
+                            } else {
+                                prefs.edit().putInt("restore", cur).apply()
+                                audio.setStreamVolume(S, 0, 0)
+                            }
+                        }
+                        KeyEvent.KEYCODE_VOLUME_UP -> {
+                            if (cur == 0 && saved > 0) audio.setStreamVolume(S, saved, 0)
+                            else audio.adjustStreamVolume(S, AudioManager.ADJUST_RAISE, 0)
+                            prefs.edit().remove("restore").apply()
+                        }
+                        else -> {
+                            audio.adjustStreamVolume(S, AudioManager.ADJUST_LOWER, 0)
+                            if (cur > 1) prefs.edit().remove("restore").apply()
+                        }
                     }
-                    if (dir == AudioManager.ADJUST_RAISE && audio.isStreamMute(AudioManager.STREAM_MUSIC)) {
-                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-                    } else audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
                     showVolume()
                 }
                 return true // לא נותנים ל-Android להציג את הפס שלו
@@ -276,7 +294,7 @@ class BeamService : AccessibilityService() {
     private fun showVolume() {
         val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         val cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-        val muted = audio.isStreamMute(AudioManager.STREAM_MUSIC)
+        val muted = audio.isStreamMute(AudioManager.STREAM_MUSIC) || cur == 0
         if (volView == null) {
             val box = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
