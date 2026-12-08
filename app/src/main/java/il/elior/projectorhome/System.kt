@@ -90,8 +90,10 @@ object SysInfo {
     @Suppress("DEPRECATION")
     fun wifi(c: Context): String {
         val wm = c.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java) ?: return "לא זמין"
-        val info = wm.connectionInfo ?: return "לא מחובר"
-        if (info.networkId == -1) return "לא מחובר"
+        val cm = c.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        if (caps == null || !caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return "לא מחובר"
+        @Suppress("DEPRECATION") val info = wm.connectionInfo ?: return "מחובר"
         val level = android.net.wifi.WifiManager.calculateSignalLevel(info.rssi, 5)
         val word = arrayOf("חלש מאוד", "חלש", "בינוני", "טוב", "מצוין")[level.coerceIn(0, 4)]
         return "מחובר · אות $word"

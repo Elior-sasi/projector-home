@@ -85,12 +85,12 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
         })
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; isDuplicateParentStateEnabled = true }
         val title = TextView(activity).apply {
-            text = item.label; textSize = 18f; typeface = heeboM; setTextColor(textColors)
+            text = item.label; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 18f; typeface = heeboM; setTextColor(textColors)
             isDuplicateParentStateEnabled = true
         }
         texts.addView(title)
         val sub = TextView(activity).apply {
-            textSize = 14f; typeface = heeboR; setTextColor(subColors); isDuplicateParentStateEnabled = true
+            textSize = 14f; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; typeface = heeboR; setTextColor(subColors); isDuplicateParentStateEnabled = true
             visibility = if (item.sub.isNullOrEmpty()) View.GONE else View.VISIBLE
             text = item.sub
         }
@@ -179,7 +179,7 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
             setPadding(dp(4f), 0, dp(4f), dp(10f))
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        box.addView(TextView(activity).apply { text = title; textSize = 24f; typeface = heeboM; setTextColor(Color.WHITE) },
+        box.addView(TextView(activity).apply { text = title; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 24f; typeface = heeboM; setTextColor(Color.WHITE) },
             LinearLayout.LayoutParams(0, -2, 1f))
         box.addView(android.widget.TextClock(activity).apply {
             format12Hour = "HH:mm"; format24Hour = "HH:mm"; textSize = 30f; typeface = heeboL; setTextColor(Color.WHITE)
