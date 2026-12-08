@@ -91,8 +91,8 @@ class ShelfView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = n
 
         // לוגו ענק ומעומעם, בצד הנגדי לכותרת
         val tint = light(color)
-        oldLogo?.let { drawLogo(canvas, it, (1f - fade) * 0.22f, tint, w, h, oldZoom) }
-        logo?.let { drawLogo(canvas, it, fade * 0.22f, tint, w, h, zoom) }
+        oldLogo?.let { drawLogo(canvas, it, (1f - fade) * 0.11f, tint, w, h, oldZoom) }
+        logo?.let { drawLogo(canvas, it, fade * 0.11f, tint, w, h, zoom) }
     }
 
     private fun drawLogo(canvas: Canvas, bmp: Bitmap, alpha: Float, tint: Int, w: Float, h: Float, z: Float) {
