@@ -468,7 +468,7 @@ class HomeActivity : Activity() {
             },
             item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
         )
-        ui.panel(ui.header("מרכז הבקרה"), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+        ui.panel(ui.header(getString(R.string.settings)), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
     }
 
     /** מראה: הגדרות של Beam והגדרות מערכת. */
