@@ -31,7 +31,27 @@ class RedAlert(private val svc: BeamService) {
 
     companion object {
         const val URL_ALERTS = "https://www.oref.org.il/warningMessages/alert/alerts.json"
-        const val SHELTER_SECONDS = 90 // ירושלים: 90 שניות
+        const val URL_CITIES = "https://www.oref.org.il/Shared/Ajax/GetCitiesMix.aspx?lang=he"
+        const val FALLBACK_SECONDS = 90
+    }
+
+    /** זמן ההגעה למרחב המוגן לאזור, מהרשימה של פיקוד העורף. אם לא הצלחנו לקרוא - 90. */
+    @Volatile private var shelterSeconds = FALLBACK_SECONDS
+    @Volatile private var shelterKnown = false
+
+    private fun loadShelterTime(area: String) {
+        try {
+            val c = URL(URL_CITIES).openConnection() as HttpURLConnection
+            c.connectTimeout = 5000; c.readTimeout = 8000
+            c.setRequestProperty("Referer", "https://www.oref.org.il/")
+            c.setRequestProperty("User-Agent", "Mozilla/5.0")
+            val txt = try { c.inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) } finally { c.disconnect() }
+            val arr = org.json.JSONArray(txt.trim().removePrefix("\uFEFF"))
+            val times = (0 until arr.length()).map { arr.getJSONObject(it) }
+                .filter { (it.optString("label").ifEmpty { it.optString("value") }).startsWith(area) }
+                .mapNotNull { it.optInt("migun_time", -1).takeIf { t -> t > 0 } }
+            if (times.isNotEmpty()) { shelterSeconds = times.min(); shelterKnown = true }
+        } catch (e: Exception) { }
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -51,7 +71,10 @@ class RedAlert(private val svc: BeamService) {
         if (running) return
         running = true
         Thread {
+            var n = 0
             while (running) {
+                if (!shelterKnown && n % 1800 == 0) loadShelterTime(Prefs.alertArea(svc)) // פעם בשעה עד שמצליח
+                n++
                 try { poll() } catch (e: Exception) { }
                 Thread.sleep(2000)
             }
@@ -101,7 +124,7 @@ class RedAlert(private val svc: BeamService) {
 
     private fun red(kind: String, where: String, test: Boolean) {
         remove()
-        countdownEnd = System.currentTimeMillis() + SHELTER_SECONDS * 1000L
+        countdownEnd = System.currentTimeMillis() + shelterSeconds * 1000L
         pauseMedia()
         sound(test)
         val full = LinearLayout(svc).apply {
@@ -113,7 +136,7 @@ class RedAlert(private val svc: BeamService) {
         full.addView(text(if (test) "צבע אדום (בדיקה)" else "צבע אדום", 46f, Color.WHITE, heeboM))
         full.addView(text(kind, 24f, Color.rgb(255, 217, 217), heeboR))
         full.addView(text(where, 34f, Color.WHITE, heeboM).apply { setPadding(0, dp(18f), 0, 0) })
-        val num = text("$SHELTER_SECONDS", 64f, Color.WHITE, heeboM)
+        val num = text("$shelterSeconds", 64f, Color.WHITE, heeboM)
         full.addView(num)
         full.addView(text("היכנסו למרחב המוגן", 26f, Color.WHITE, heeboR))
         show(full, full = true)
