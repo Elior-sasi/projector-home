@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Beam</string>
+    <string name="app_name">מסך הבית</string>
     <string name="settings">הגדרות</string>
     <string name="move_hint">חצים כדי להזיז, OK לסיום</string>
     <string name="moved">הסדר נשמר</string>

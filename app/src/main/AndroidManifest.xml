@@ -50,7 +50,7 @@
         <service
             android:name=".BeamDream"
             android:exported="true"
-            android:label="Beam"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -75,7 +75,7 @@
         <service
             android:name=".BeamService"
             android:exported="true"
-            android:label="Beam"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -86,7 +86,7 @@
         <service
             android:name=".BeamNotifications"
             android:exported="true"
-            android:label="Beam"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
