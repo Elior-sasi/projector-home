@@ -112,6 +112,13 @@ object SelfHeal {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         SelfHeal.run(ctx)
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ SelfHeal.run(ctx) }, 30_000L)
+        val h = android.os.Handler(android.os.Looper.getMainLooper())
+        h.postDelayed({ SelfHeal.run(ctx) }, 30_000L)
+        // אפליקציות שעולות לבד בהדלקה בלי שפתחו אותן (VLC, מנהל קבצים): סוגרים אותן דקה אחרי העלייה
+        h.postDelayed({
+            val am = ctx.getSystemService(android.app.ActivityManager::class.java)
+            for (pkg in listOf("org.videolan.vlc", "com.alphainventor.filemanager", "com.amazon.amazonvideo.livingroom", "com.apple.atve.androidtv.appletv"))
+                try { am.killBackgroundProcesses(pkg) } catch (e: Exception) { }
+        }, 60_000L)
     }
 }
