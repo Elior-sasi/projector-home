@@ -99,8 +99,15 @@ object SelfHeal {
             val cur = android.provider.Settings.Secure.getString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
             val list = cur.split(":").filter { it.isNotBlank() }
             val short = ctx.packageName + "/.BeamService"
-            if (list.none { it == me || it == short }) {
-                android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (list + short).joinToString(":"))
+            val others = list.filter { it != me && it != short }
+            val key = android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            if (list.size == others.size) {
+                android.provider.Settings.Secure.putString(cr, key, (others + short).joinToString(":"))
+            } else if (BeamService.instance == null) {
+                // רשום אבל לא רץ (קורה אחרי עדכון): מורידים ומחזירים כדי שהמערכת תפעיל אותו שוב
+                android.provider.Settings.Secure.putString(cr, key, others.joinToString(":"))
+                Thread.sleep(400)
+                android.provider.Settings.Secure.putString(cr, key, (others + short).joinToString(":"))
             }
             android.provider.Settings.Secure.putInt(cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1)
         } catch (e: Exception) { }
