@@ -36,6 +36,10 @@
         <TextView android:id="@+id/navUpdate" style="@style/Chip"
             android:text="@string/nav_update" android:visibility="gone" />
 
+        <TextView android:id="@+id/navStore" style="@style/IconChip"
+            android:contentDescription="@string/store_title"
+            android:drawableStart="@drawable/ic_store" />
+
         <TextView android:id="@+id/navSettings" style="@style/IconChip"
             android:contentDescription="@string/settings"
             android:drawableStart="@drawable/ic_settings" />

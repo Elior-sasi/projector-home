@@ -25,6 +25,9 @@ data class AppItem(
 object Apps {
 
     /** הסדר ההתחלתי של המועדפות. אחריהן כל השאר לפי א"ב. */
+    /** החנות והמשחקים נפתחים מכפתור החנות, לא מהשורות. */
+    val STORE = setOf("com.android.vending", "com.google.android.play.games")
+
     private val defaultOrder = listOf(
         "il.co.stingtv.atv",
         "il.net.hot.nexttv",
@@ -73,7 +76,7 @@ object Apps {
 
         fun add(component: ComponentName, leanback: Boolean) {
             val pkg = component.packageName
-            if (pkg == self || !seen.add(pkg)) return
+            if (pkg == self || pkg in STORE || !seen.add(pkg)) return
             val launch = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(if (leanback) Intent.CATEGORY_LEANBACK_LAUNCHER else Intent.CATEGORY_LAUNCHER)
                 setComponent(component)

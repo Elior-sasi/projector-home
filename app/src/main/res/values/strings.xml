@@ -81,4 +81,8 @@
     <string name="backup_restore">שחזור הסידור מהגיבוי</string>
     <string name="backup_restored">הסידור שוחזר מהגיבוי</string>
     <string name="backup_missing">לא נמצא גיבוי</string>
+    <string name="store_title">חנות</string>
+    <string name="store_play_sub">אפליקציות חדשות ועדכונים</string>
+    <string name="store_games">משחקים</string>
+    <string name="store_missing">האפליקציה לא מותקנת במקרן</string>
 </resources>

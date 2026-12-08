@@ -328,15 +328,16 @@ class HomeActivity : Activity() {
         }
         findViewById<View>(R.id.navSearch).setOnClickListener { openSearch() }
         findViewById<View>(R.id.navSettings).setOnClickListener { showControlCenter() }
+        findViewById<View>(R.id.navStore).setOnClickListener { showStore() }
         // כפתורי אייקון: השם מופיע לידם רק כשעומדים עליהם
-        listOf(R.id.navSearch, R.id.navSettings).forEach { id ->
+        listOf(R.id.navSearch, R.id.navStore, R.id.navSettings).forEach { id ->
             val v = findViewById<TextView>(id)
             v.setOnFocusChangeListener { _, has ->
                 v.text = if (has) "  " + v.contentDescription else ""
             }
         }
         // מהפס העליון, למטה חוזר לשורה
-        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navUpdate, R.id.navSettings).forEach { id ->
+        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navUpdate, R.id.navStore, R.id.navSettings).forEach { id ->
             findViewById<View>(id).setOnKeyListener { _, keyCode, e ->
                 if (e.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     slots[0].ring.requestFocus(); true
@@ -390,12 +391,20 @@ class HomeActivity : Activity() {
         ui.panel(ui.header(getString(R.string.nav_apps)), listOf(Ui.Section(null, listOf(
             item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
             item(R.drawable.ic_hide, getString(R.string.apps_hidden, hidden.size)) { _, _ -> showHiddenApps() },
-            item(R.drawable.ic_store, getString(R.string.apps_play)) { _, _ ->
-                ui.close()
-                val play = packageManager.getLeanbackLaunchIntentForPackage("com.android.vending")
-                    ?: packageManager.getLaunchIntentForPackage("com.android.vending")
-                if (play != null) startActivity(play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            },
+        ), grid = false)))
+    }
+
+    /** כפתור החנות: Google Play ומשחקים. */
+    private fun showStore() {
+        fun launch(pkg: String) {
+            ui.close()
+            val i = packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg)
+            if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            else ui.notice(R.drawable.ic_alert, getString(R.string.store_missing), tint = Color.rgb(255, 170, 60))
+        }
+        ui.panel(ui.header(getString(R.string.store_title)), listOf(Ui.Section(null, listOf(
+            item(R.drawable.ic_store, "Google Play", getString(R.string.store_play_sub)) { _, _ -> launch("com.android.vending") },
+            item(R.drawable.ic_gamepad, getString(R.string.store_games), "Play Games") { _, _ -> launch("com.google.android.play.games") },
         ), grid = false)))
     }
 
