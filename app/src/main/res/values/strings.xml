@@ -132,4 +132,10 @@
         <item>גדול</item>
         <item>גדול מאוד</item>
     </string-array>
+    <string name="dream_date_title">תאריך בשומר המסך</string>
+    <string-array name="dream_dates">
+        <item>עברי ולועזי</item>
+        <item>לועזי</item>
+        <item>עברי</item>
+    </string-array>
 </resources>

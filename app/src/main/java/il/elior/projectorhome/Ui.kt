@@ -299,6 +299,9 @@ object Prefs {
     /** אזור התרעות צבע אדום (תחילת שם האזור בפיקוד העורף). ריק = כבוי */
     fun alertArea(c: Context) = p(c).getString("alertArea", "ירושלים") ?: ""
     fun setAlertArea(c: Context, v: String) = p(c).edit().putString("alertArea", v).apply()
+    /** תאריך בשומר המסך: 0 שניהם, 1 לועזי, 2 עברי */
+    fun dreamDate(c: Context) = p(c).getInt("dreamDate", 0)
+    fun setDreamDate(c: Context, v: Int) = p(c).edit().putInt("dreamDate", v).apply()
     fun autoClean(c: Context) = p(c).getBoolean("autoClean", true)
     fun setAutoClean(c: Context, v: Boolean) = p(c).edit().putBoolean("autoClean", v).apply()
 }

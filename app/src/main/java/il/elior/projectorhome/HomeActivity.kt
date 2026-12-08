@@ -623,6 +623,10 @@ class HomeActivity : Activity() {
                 item(R.drawable.ic_swap, getString(R.string.motion_title), getString(if (Prefs.motion(this)) R.string.on else R.string.off)) { it, v ->
                     val n = !Prefs.motion(this); Prefs.setMotion(this, n); ui.updateSub(v, it, getString(if (n) R.string.on else R.string.off))
                 },
+                item(R.drawable.ic_moon, getString(R.string.dream_date_title), resources.getStringArray(R.array.dream_dates)[Prefs.dreamDate(this)]) { it, v ->
+                    val n = (Prefs.dreamDate(this) + 1) % 3; Prefs.setDreamDate(this, n)
+                    ui.updateSub(v, it, resources.getStringArray(R.array.dream_dates)[n])
+                },
                 item(R.drawable.ic_clean, getString(R.string.autoclean_title), getString(if (Prefs.autoClean(this)) R.string.on else R.string.off)) { it, v ->
                     val n = !Prefs.autoClean(this); Prefs.setAutoClean(this, n); ui.updateSub(v, it, getString(if (n) R.string.on else R.string.off))
                 },
