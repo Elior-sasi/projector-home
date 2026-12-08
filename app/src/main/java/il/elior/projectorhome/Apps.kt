@@ -70,7 +70,7 @@ object Apps {
         "cassian.telegram.ooa.pro" to "הודעות וסרטונים",
         "com.alphainventor.filemanager" to "קבצים ותיקיות",
         "com.anydesk.anydeskandroid" to "שליטה מרחוק",
-        "com.applicaster.il.ch1" to "שידורים ישראליים",
+        "com.applicaster.il.ch1" to "כאן 11: שידורים חיים, VOD וחדשות",
     )
 
     const val SETTINGS_KEY = "__settings__"
