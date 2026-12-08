@@ -307,7 +307,6 @@ class HomeActivity : Activity() {
     private fun setupNav() {
         findViewById<View>(R.id.navHome).setOnClickListener { showPage(0, 0) }
         findViewById<View>(R.id.navApps).setOnClickListener { showAppsMenu() }
-        findViewById<View>(R.id.navClean).setOnClickListener { cleanMemory() }
         findViewById<View>(R.id.navUpdate).setOnClickListener {
             Toast.makeText(this, R.string.updating, Toast.LENGTH_LONG).show()
             io.execute {
@@ -316,18 +315,16 @@ class HomeActivity : Activity() {
             }
         }
         findViewById<View>(R.id.navSearch).setOnClickListener { openSearch() }
-        findViewById<View>(R.id.navSettings).setOnClickListener {
-            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+        findViewById<View>(R.id.navSettings).setOnClickListener { showSettingsMenu() }
         // כפתורי אייקון: השם מופיע לידם רק כשעומדים עליהם
-        listOf(R.id.navSearch, R.id.navClean, R.id.navSettings).forEach { id ->
+        listOf(R.id.navSearch, R.id.navSettings).forEach { id ->
             val v = findViewById<TextView>(id)
             v.setOnFocusChangeListener { _, has ->
                 v.text = if (has) "  " + v.contentDescription else ""
             }
         }
         // מהפס העליון, למטה חוזר לשורה
-        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navClean, R.id.navUpdate, R.id.navSettings).forEach { id ->
+        listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navUpdate, R.id.navSettings).forEach { id ->
             findViewById<View>(id).setOnKeyListener { _, keyCode, e ->
                 if (e.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                     slots[0].ring.requestFocus(); true
@@ -370,6 +367,14 @@ class HomeActivity : Activity() {
                     )
                 }
             }.show()
+    }
+
+    /** הגדרות: ניקוי זיכרון והגדרות המקרן */
+    private fun showSettingsMenu() {
+        dialog().setItems(arrayOf(getString(R.string.nav_clean), getString(R.string.projector_settings))) { _, which ->
+            if (which == 0) cleanMemory()
+            else startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.show()
     }
 
     /** "אפליקציות": Google Play, או החזרה של אפליקציות מוסתרות. */

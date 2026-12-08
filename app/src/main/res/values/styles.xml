@@ -16,8 +16,12 @@
     </style>
     <!-- כפתור אייקון: השם מופיע רק כשעומדים עליו -->
     <style name="IconChip" parent="Chip">
-        <item name="android:paddingLeft">14dp</item>
-        <item name="android:paddingRight">14dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:minWidth">46dp</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:paddingRight">10dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
         <item name="android:drawableTint">@color/chip_text</item>
         <item name="android:drawablePadding">0dp</item>
         <item name="android:gravity">center_vertical</item>
