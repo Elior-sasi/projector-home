@@ -22,4 +22,56 @@
     <string name="cleaned">הזיכרון נוקה. פונו %1$d MB</string>
     <string name="updating">מוריד את הגרסה החדשה…</string>
     <string name="projector_settings">הגדרות המקרן</string>
+    <string name="a11y_desc">Beam: עוצמת קול, לחיצה ארוכה על בית והתראות בעיצוב Beam</string>
+    <string name="hidden_title_done">%1$s הוסתרה</string>
+    <string name="hidden_sub_done">אפשר להחזיר אותה מ"אפליקציות"</string>
+    <string name="hidden_header">אפליקציות מוסתרות</string>
+    <string name="recents_title">אחרונות</string>
+    <string name="recents_none">עוד אין אפליקציות אחרונות</string>
+    <string name="sleep_timer">טיימר שינה</string>
+    <string name="sleep_at">המקרן ייכבה ב-%1$s</string>
+    <string name="sleep_in">בעוד %1$d דקות</string>
+    <string name="off">כבוי</string>
+    <string name="on">מופעל</string>
+    <string name="clean_sub">סוגר אפליקציות ברקע</string>
+    <string name="notes_title">התראות</string>
+    <string name="notes_none_short">אין חדשות</string>
+    <string name="notes_count">%1$d התראות</string>
+    <string name="notes_none">אין התראות</string>
+    <string name="notes_clear">ניקוי כל ההתראות</string>
+    <string name="look_title">מראה</string>
+    <string name="system_title">מערכת</string>
+    <string name="status_title">מצב המערכת</string>
+    <string name="status_sub">זיכרון, אחסון ורשת</string>
+    <string name="status_memory">זיכרון</string>
+    <string name="status_storage">אחסון</string>
+    <string name="status_uptime">פועל כבר</string>
+    <string name="power_off">כיבוי</string>
+    <string name="power_no_admin">הכיבוי עוד לא הופעל במקרן</string>
+    <string name="restart">הפעלה מחדש…</string>
+    <string name="restart_unavailable">תפריט ההפעלה מחדש עוד לא הופעל במקרן</string>
+    <string name="about_title">אודות Beam</string>
+    <string name="about_version">גרסה</string>
+    <string name="about_updated">עודכן לאחרונה</string>
+    <string name="about_new">מה חדש</string>
+    <string name="about_check">בדיקת עדכון עכשיו</string>
+    <string name="about_no_notes">אין פרטים</string>
+    <string name="loading">טוען…</string>
+    <string name="up_to_date">Beam מעודכן לגרסה האחרונה</string>
+    <string name="glow_title">עוצמת ההילה</string>
+    <string name="motion_title">תנועה ואנימציות ב-Beam</string>
+    <string name="anim_title">מהירות האנימציות במערכת</string>
+    <string name="anim_normal">רגילה</string>
+    <string name="anim_fast">מהירה</string>
+    <string name="anim_off">כבויה</string>
+    <string name="saver_title">שומר מסך נדלק אחרי</string>
+    <string name="minutes">%1$d דקות</string>
+    <string name="no_permission">אין עדיין הרשאה לשנות את זה</string>
+    <string name="cleaned_title">הזיכרון נוקה</string>
+    <string name="cleaned_sub">פונו %1$d MB</string>
+    <string-array name="glow_names">
+        <item>חלשה</item>
+        <item>רגילה</item>
+        <item>חזקה</item>
+    </string-array>
 </resources>

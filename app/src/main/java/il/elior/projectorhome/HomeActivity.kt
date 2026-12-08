@@ -20,7 +20,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import java.util.concurrent.Executors
 
 class HomeActivity : Activity() {
@@ -53,6 +52,7 @@ class HomeActivity : Activity() {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, android.graphics.Bitmap?>) = size > 4
     }
 
+    private lateinit var ui: Ui
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val density by lazy { resources.displayMetrics.density }
@@ -77,6 +77,7 @@ class HomeActivity : Activity() {
             setupSlot(s, col)
             slots += s
         }
+        ui = Ui(this, findViewById(R.id.root))
         setupNav()
 
         registerReceiver(packagesChanged, IntentFilter().apply {
@@ -88,6 +89,11 @@ class HomeActivity : Activity() {
         reload()
         // בדיקת עדכון דקה אחרי העלייה, כשהרשת כבר מחוברת
         main.postDelayed({ checkUpdate() }, 60_000L)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("switcher", false)) main.postDelayed({ showRecents() }, 150)
     }
 
     override fun onDestroy() {
@@ -117,16 +123,19 @@ class HomeActivity : Activity() {
     private var installing = false
 
     /** עדכון אוטומטי: כשיש גרסה חדשה היא יורדת ומותקנת לבד. אם המערכת דורשת אישור, יופיע חלון. */
-    private fun checkUpdate() {
+    private fun checkUpdate(manual: Boolean = false) {
         if (installing) return
         io.execute {
             val v = Updater.checkForUpdate(this) ?: run {
-                main.post { findViewById<View>(R.id.navUpdate).visibility = View.GONE }
+                main.post {
+                    findViewById<View>(R.id.navUpdate).visibility = View.GONE
+                    if (manual) ui.notice(R.drawable.ic_check, getString(R.string.up_to_date))
+                }
                 return@execute
             }
             main.post {
                 findViewById<View>(R.id.navUpdate).visibility = View.VISIBLE
-                Toast.makeText(this, R.string.updating, Toast.LENGTH_LONG).show()
+                ui.notice(R.drawable.ic_restart, getString(R.string.updating), tint = Color.WHITE)
             }
             installing = true
             try { Updater.downloadAndInstall(this) } catch (e: Exception) { installing = false }
@@ -215,7 +224,7 @@ class HomeActivity : Activity() {
             itemAt(c)?.let { onFocusItem(it) }
             if (pageCount > 1) slotsBox.announceForAccessibility(getString(R.string.row_a11y, page + 1, pageCount))
         }
-        if (animateDir == 0) { bind(); return }
+        if (animateDir == 0 || !Prefs.motion(this)) { bind(); return }
         val dy = 24 * density * animateDir
         slotsBox.animate().alpha(0f).translationY(-dy).setDuration(110).withEndAction {
             bind()
@@ -260,9 +269,9 @@ class HomeActivity : Activity() {
         val scale = if (focused) (if (moving) 1.16f else 1.12f) else 1f
         val alpha = if (focused) 1f else 0.35f
         s.ring.background = null
-        s.card.elevation = if (focused) 24 * density else 0f
+        s.card.elevation = if (focused) floatArrayOf(12f, 24f, 40f)[Prefs.glow(this).coerceIn(0, 2)] * density else 0f
         s.ring.translationZ = if (focused) 8 * density else 0f
-        if (animate) {
+        if (animate && Prefs.motion(this)) {
             s.ring.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(180).start()
             s.shine.animate().alpha(if (focused) 1f else 0f).setDuration(180).start()
         } else {
@@ -299,7 +308,7 @@ class HomeActivity : Activity() {
 
     private fun open(item: AppItem) {
         try { startActivity(item.intent) }
-        catch (e: Exception) { Toast.makeText(this, "לא הצלחתי לפתוח את ${item.label}", Toast.LENGTH_SHORT).show() }
+        catch (e: Exception) { ui.notice(R.drawable.ic_alert, "לא הצלחתי לפתוח את ${item.label}", tint = Color.rgb(255, 170, 60)) }
     }
 
     // ---------- פס עליון ----------
@@ -308,14 +317,14 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.navHome).setOnClickListener { showPage(0, 0) }
         findViewById<View>(R.id.navApps).setOnClickListener { showAppsMenu() }
         findViewById<View>(R.id.navUpdate).setOnClickListener {
-            Toast.makeText(this, R.string.updating, Toast.LENGTH_LONG).show()
+            ui.notice(R.drawable.ic_restart, getString(R.string.updating), tint = Color.WHITE)
             io.execute {
                 try { Updater.downloadAndInstall(this) }
-                catch (e: Exception) { main.post { Toast.makeText(this, "העדכון לא הצליח", Toast.LENGTH_LONG).show() } }
+                catch (e: Exception) { main.post { ui.notice(R.drawable.ic_alert, "העדכון לא הצליח", tint = Color.rgb(255, 170, 60)) } }
             }
         }
         findViewById<View>(R.id.navSearch).setOnClickListener { openSearch() }
-        findViewById<View>(R.id.navSettings).setOnClickListener { showSettingsMenu() }
+        findViewById<View>(R.id.navSettings).setOnClickListener { showControlCenter() }
         // כפתורי אייקון: השם מופיע לידם רק כשעומדים עליהם
         listOf(R.id.navSearch, R.id.navSettings).forEach { id ->
             val v = findViewById<TextView>(id)
@@ -342,51 +351,49 @@ class HomeActivity : Activity() {
         for (i in tries) {
             try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) {}
         }
-        Toast.makeText(this, R.string.no_search, Toast.LENGTH_SHORT).show()
+        ui.notice(R.drawable.ic_alert, getString(R.string.no_search), tint = Color.rgb(255, 170, 60))
     }
 
     // ---------- תפריטים ----------
 
-    private fun dialog() = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+    // ---------- תפריטים בעיצוב Beam ----------
 
-    /** לחיצה ארוכה על אפליקציה: הזזה, הסתרה, מידע. */
+    private fun item(icon: Int, label: String, sub: String? = null, on: Boolean = false, click: (Ui.Item, View) -> Unit) =
+        Ui.Item(icon, label, sub, on, click)
+
+    /** לחיצה ארוכה על אפליקציה: הזזה, הסתרה ומידע, בשורה ליד האריח. */
     private fun showAppMenu(idx: Int) {
-        val item = items[idx]
-        dialog().setTitle(item.label)
-            .setItems(arrayOf(getString(R.string.menu_move), getString(R.string.menu_hide), getString(R.string.menu_info))) { _, which ->
-                when (which) {
-                    0 -> startMove(idx)
-                    1 -> {
-                        Apps.setHidden(this, item.key, true)
-                        Toast.makeText(this, getString(R.string.hidden_done, item.label), Toast.LENGTH_LONG).show()
-                        reload()
-                    }
-                    2 -> startActivity(
-                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + item.key))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-            }.show()
+        val appItem = items[idx]
+        val anchor = slots[idx % PER_ROW].ring
+        ui.actionRow(anchor, listOf(
+            item(R.drawable.ic_swap, getString(R.string.menu_move)) { _, _ -> ui.close(); startMove(idx) },
+            item(R.drawable.ic_hide, getString(R.string.menu_hide)) { _, _ ->
+                ui.close()
+                Apps.setHidden(this, appItem.key, true)
+                ui.notice(R.drawable.ic_hide, getString(R.string.hidden_title_done, appItem.label), getString(R.string.hidden_sub_done), Color.WHITE)
+                reload()
+            },
+            item(R.drawable.ic_info, getString(R.string.menu_info)) { _, _ ->
+                ui.close()
+                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + appItem.key))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
+        ))
     }
 
-    /** הגדרות: ניקוי זיכרון והגדרות המקרן */
-    private fun showSettingsMenu() {
-        dialog().setItems(arrayOf(getString(R.string.nav_clean), getString(R.string.projector_settings))) { _, which ->
-            if (which == 0) cleanMemory()
-            else startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }.show()
-    }
-
-    /** "אפליקציות": Google Play, או החזרה של אפליקציות מוסתרות. */
+    /** "אפליקציות": Google Play, אחרונות ומוסתרות. */
     private fun showAppsMenu() {
         val hidden = Apps.hidden(this)
-        dialog().setItems(arrayOf(getString(R.string.apps_play), getString(R.string.apps_hidden, hidden.size))) { _, which ->
-            if (which == 0) {
+        ui.panel(ui.header(getString(R.string.nav_apps)), listOf(Ui.Section(null, listOf(
+            item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
+            item(R.drawable.ic_hide, getString(R.string.apps_hidden, hidden.size)) { _, _ -> showHiddenApps() },
+            item(R.drawable.ic_store, getString(R.string.apps_play)) { _, _ ->
+                ui.close()
                 val play = packageManager.getLeanbackLaunchIntentForPackage("com.android.vending")
                     ?: packageManager.getLaunchIntentForPackage("com.android.vending")
                 if (play != null) startActivity(play.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } else showHiddenApps()
-        }.show()
+            },
+        ), grid = false)))
     }
 
     private fun showHiddenApps() {
@@ -394,15 +401,148 @@ class HomeActivity : Activity() {
             val hidden = Apps.hidden(this)
             val list = Apps.load(this).filter { it.key in hidden }
             main.post {
-                if (list.isEmpty()) { Toast.makeText(this, R.string.hidden_none, Toast.LENGTH_SHORT).show(); return@post }
-                dialog().setTitle(R.string.hidden_title)
-                    .setItems(list.map { it.label }.toTypedArray()) { _, which ->
-                        Apps.setHidden(this, list[which].key, false)
-                        lastFocusedKey = list[which].key
+                if (list.isEmpty()) { ui.close(); ui.notice(R.drawable.ic_info, getString(R.string.hidden_none), tint = Color.WHITE); return@post }
+                ui.panel(ui.header(getString(R.string.hidden_header)), listOf(Ui.Section(getString(R.string.hidden_title), list.map { a ->
+                    item(R.drawable.ic_hide, a.label) { _, _ ->
+                        ui.close()
+                        Apps.setHidden(this, a.key, false)
+                        lastFocusedKey = a.key
                         reload()
-                    }.show()
+                    }
+                }, grid = false)))
             }
         }
+    }
+
+    /** מחליף אפליקציות: מה שנפתח לאחרונה. */
+    private fun showRecents() {
+        io.execute {
+            val list = try { Recents.load(this, items) } catch (e: Exception) { emptyList() }
+            main.post {
+                if (list.isEmpty()) { ui.close(); ui.notice(R.drawable.ic_info, getString(R.string.recents_none), tint = Color.WHITE); return@post }
+                ui.panel(ui.header(getString(R.string.recents_title)), listOf(Ui.Section(null, list.map { (a, t) ->
+                    item(R.drawable.ic_apps, a.label, Recents.ago(t)) { _, _ -> ui.close(); open(a) }
+                }, grid = false)))
+            }
+        }
+    }
+
+    /** מרכז הבקרה. */
+    private fun showControlCenter() {
+        val sleepAt = Prefs.sleepAt(this)
+        val sleepSub = if (sleepAt > System.currentTimeMillis())
+            getString(R.string.sleep_at, java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(sleepAt)))
+        else getString(R.string.off)
+        val notesCount = Notes.all().size
+        val quick = listOf(
+            item(R.drawable.ic_wifi, "Wi-Fi", SysInfo.wifi(this)) { _, _ ->
+                ui.close(); startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
+            item(R.drawable.ic_moon, getString(R.string.sleep_timer), sleepSub, on = sleepAt > System.currentTimeMillis()) { it, v ->
+                val steps = intArrayOf(0, 15, 30, 45, 60, 90)
+                val curMin = if (Prefs.sleepAt(this) > System.currentTimeMillis()) ((Prefs.sleepAt(this) - System.currentTimeMillis()) / 60_000 + 1).toInt() else 0
+                val next = steps.firstOrNull { s -> s > curMin } ?: 0
+                Power.setSleepTimer(this, next)
+                ui.updateSub(v, it, if (next == 0) getString(R.string.off) else getString(R.string.sleep_in, next))
+            },
+            item(R.drawable.ic_clean, getString(R.string.nav_clean), getString(R.string.clean_sub)) { _, _ -> ui.close(); cleanMemory() },
+            item(R.drawable.ic_info, getString(R.string.notes_title), if (notesCount == 0) getString(R.string.notes_none_short) else getString(R.string.notes_count, notesCount)) { _, _ -> showNotes() },
+            item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
+            item(R.drawable.ic_palette, getString(R.string.look_title)) { _, _ -> showLook() },
+        )
+        val system = listOf(
+            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
+            item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
+                ui.close()
+                if (!Power.sleepNow(this)) ui.notice(R.drawable.ic_alert, getString(R.string.power_no_admin), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_restart, getString(R.string.restart)) { _, _ ->
+                ui.close()
+                if (BeamService.instance?.powerMenu() != true) ui.notice(R.drawable.ic_alert, getString(R.string.restart_unavailable), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_settings, getString(R.string.projector_settings)) { _, _ ->
+                ui.close(); startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
+            item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
+        )
+        ui.panel(ui.header("Beam"), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+    }
+
+    /** מראה: הגדרות של Beam והגדרות מערכת. */
+    private fun showLook() {
+        val glowNames = resources.getStringArray(R.array.glow_names)
+        val anim = SysSettings.animScale(this)
+        val animName = when { anim == 0f -> getString(R.string.anim_off); anim < 1f -> getString(R.string.anim_fast); else -> getString(R.string.anim_normal) }
+        ui.panel(ui.header(getString(R.string.look_title)), listOf(
+            Ui.Section("Beam", listOf(
+                item(R.drawable.ic_palette, getString(R.string.glow_title), glowNames[Prefs.glow(this)]) { it, v ->
+                    val n = (Prefs.glow(this) + 1) % 3; Prefs.setGlow(this, n); ui.updateSub(v, it, glowNames[n])
+                },
+                item(R.drawable.ic_swap, getString(R.string.motion_title), getString(if (Prefs.motion(this)) R.string.on else R.string.off)) { it, v ->
+                    val n = !Prefs.motion(this); Prefs.setMotion(this, n); ui.updateSub(v, it, getString(if (n) R.string.on else R.string.off))
+                },
+            ), grid = false),
+            Ui.Section(getString(R.string.system_title), listOf(
+                item(R.drawable.ic_tune, getString(R.string.anim_title), animName) { it, v ->
+                    val cur = SysSettings.animScale(this)
+                    val next = when { cur >= 1f -> 0.5f; cur > 0f -> 0f; else -> 1f }
+                    if (SysSettings.setAnimScale(this, next)) {
+                        ui.updateSub(v, it, when (next) { 0f -> getString(R.string.anim_off); 0.5f -> getString(R.string.anim_fast); else -> getString(R.string.anim_normal) })
+                    } else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+                },
+                item(R.drawable.ic_moon, getString(R.string.saver_title), getString(R.string.minutes, SysSettings.screensaverMinutes(this))) { it, v ->
+                    val steps = intArrayOf(5, 10, 15, 30)
+                    val cur = SysSettings.screensaverMinutes(this)
+                    val next = steps.firstOrNull { s -> s > cur } ?: steps[0]
+                    if (SysSettings.setScreensaverMinutes(this, next)) ui.updateSub(v, it, getString(R.string.minutes, next))
+                    else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+                },
+            ), grid = false),
+        ))
+    }
+
+    private fun showStatus() {
+        ui.panel(ui.header(getString(R.string.status_title)), listOf(Ui.Section(null, listOf(
+            item(R.drawable.ic_tune, getString(R.string.status_memory), SysInfo.memoryFree(this)) { _, _ -> },
+            item(R.drawable.ic_store, getString(R.string.status_storage), SysInfo.storageFree()) { _, _ -> },
+            item(R.drawable.ic_wifi, "Wi-Fi", SysInfo.wifi(this)) { _, _ -> },
+            item(R.drawable.ic_power, getString(R.string.status_uptime), SysInfo.uptime()) { _, _ -> },
+        ), grid = false)))
+    }
+
+    private fun showNotes() {
+        val notes = Notes.all()
+        if (notes.isEmpty()) { ui.close(); ui.notice(R.drawable.ic_info, getString(R.string.notes_none), tint = Color.WHITE); return }
+        val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        ui.panel(ui.header(getString(R.string.notes_title)), listOf(Ui.Section(null, notes.map { n ->
+            item(R.drawable.ic_info, if (n.title.isNotEmpty()) n.title else n.text, "${n.app} · ${fmt.format(java.util.Date(n.time))}") { _, _ -> }
+        } + item(R.drawable.ic_check, getString(R.string.notes_clear)) { _, _ -> Notes.clear(); ui.close() }, grid = false)))
+    }
+
+    private fun showAbout() {
+        val pi = packageManager.getPackageInfo(packageName, 0)
+        val fmt = java.text.SimpleDateFormat("d.M.yyyy HH:mm", java.util.Locale.getDefault())
+        val whatsNew = item(R.drawable.ic_info, getString(R.string.about_new), getString(R.string.loading)) { _, _ -> }
+        ui.panel(ui.header(getString(R.string.about_title)), listOf(Ui.Section(null, listOf(
+            item(R.drawable.ic_info, getString(R.string.about_version), "Beam ${pi.versionName}") { _, _ -> },
+            item(R.drawable.ic_restart, getString(R.string.about_updated), fmt.format(java.util.Date(pi.lastUpdateTime))) { _, _ -> },
+            whatsNew,
+            item(R.drawable.ic_restart, getString(R.string.about_check)) { _, _ -> ui.close(); checkUpdate(manual = true) },
+        ), grid = false)))
+        io.execute {
+            val txt = Updater.changes() ?: getString(R.string.about_no_notes)
+            main.post {
+                // עדכון שורת "מה חדש" בפאנל הפתוח
+                val decor = window.decorView as android.view.ViewGroup
+                findCard(decor, whatsNew.label)?.let { ui.updateSub(it, whatsNew, txt) }
+            }
+        }
+    }
+
+    private fun findCard(v: View, label: String): View? {
+        if (v.contentDescription?.toString()?.startsWith(label) == true && v.isFocusable) return v
+        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findCard(v.getChildAt(i), label)?.let { return it }
+        return null
     }
 
     /** ניקוי זיכרון: סוגר אפליקציות שרצות ברקע (לא את זו שפתוחה). */
@@ -421,9 +561,7 @@ class HomeActivity : Activity() {
             val after = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
             val freedMb = ((after - before) / (1024 * 1024)).coerceAtLeast(0).toInt()
             main.post {
-                val msg = getString(R.string.cleaned, freedMb)
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
-                slotsBox.announceForAccessibility(msg)
+                ui.notice(R.drawable.ic_check, getString(R.string.cleaned_title), getString(R.string.cleaned_sub, freedMb))
             }
         }
     }
@@ -435,7 +573,7 @@ class HomeActivity : Activity() {
         slots[idx % PER_ROW].let { applyFocus(it, true, animate = false) }
         val label = items[idx].label
         slotsBox.announceForAccessibility(getString(R.string.move_a11y, label))
-        Toast.makeText(this, R.string.move_hint, Toast.LENGTH_SHORT).show()
+        ui.notice(R.drawable.ic_swap, getString(R.string.move_hint), tint = Color.WHITE)
     }
 
     private fun moveKey(keyCode: Int): Boolean {
@@ -465,10 +603,11 @@ class HomeActivity : Activity() {
         movingIndex = -1
         Apps.saveOrder(this, items)
         if (idx >= 0) applyFocus(slots[idx % PER_ROW], slots[idx % PER_ROW].ring.isFocused, animate = false)
-        Toast.makeText(this, R.string.moved, Toast.LENGTH_SHORT).show()
+        ui.notice(R.drawable.ic_check, getString(R.string.moved))
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_BACK && ui.isOpen) { ui.close(); return true }
         if (movingIndex >= 0 && keyCode == KeyEvent.KEYCODE_BACK) { endMove(); return true }
         return super.onKeyDown(keyCode, event)
     }

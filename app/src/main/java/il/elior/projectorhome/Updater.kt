@@ -42,6 +42,11 @@ object Updater {
         }
     }
 
+    /** "מה חדש" בגרסה האחרונה, מתוך ה-Release. */
+    fun changes(): String? = try {
+        open(BASE + "changes.txt").use { it.readBytes() }.toString(Charsets.UTF_8).trim().ifEmpty { null }
+    } catch (e: Exception) { null }
+
     private fun open(url: String): java.io.InputStream {
         var u = URL(url)
         repeat(5) {
