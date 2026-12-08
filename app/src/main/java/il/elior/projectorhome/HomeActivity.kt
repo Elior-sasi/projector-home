@@ -677,26 +677,26 @@ class HomeActivity : Activity() {
         }
         val inflater = LayoutInflater.from(this)
         var first: View? = null
-        items.forEachIndexed { idx, it ->
+        items.forEachIndexed { idx, app ->
             val v = inflater.inflate(R.layout.tile, gl, false)
             val sl = Slot(v)
             prepSlot(sl)
             sl.ring.layoutParams = sl.ring.layoutParams.apply { width = (196 * density).toInt(); height = (118 * density).toInt() }
-            bindSlot(sl, it)
+            bindSlot(sl, app)
             sl.ring.setOnFocusChangeListener { _, has ->
                 applyFocus(sl, has, animate = true)
                 if (has) {
-                    label.text = if (it.subtitle.isEmpty()) it.label else "${it.label}  ·  ${it.subtitle}"
-                    lastFocusedKey = it.key
+                    label.text = if (app.subtitle.isEmpty()) app.label else "${app.label}  ·  ${app.subtitle}"
+                    lastFocusedKey = app.key
                 }
             }
-            sl.ring.setOnClickListener { open(it) }
+            sl.ring.setOnClickListener { open(app) }
             sl.ring.setOnLongClickListener { showAppMenu(idx, sl.ring); true }
             gl.addView(v, android.widget.GridLayout.LayoutParams().apply {
                 width = 0; columnSpec = android.widget.GridLayout.spec(idx % PER_ROW, 1f)
                 setMargins(0, (6 * density).toInt(), 0, (10 * density).toInt())
             })
-            if (first == null || it.key == lastFocusedKey) first = sl.ring
+            if (first == null || app.key == lastFocusedKey) first = sl.ring
         }
         // בסוף: מוסתרות
         val hiddenCount = Apps.hidden(this).size
