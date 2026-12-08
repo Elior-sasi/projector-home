@@ -21,7 +21,7 @@
     <string name="hidden_done">%1$s הוסתרה. אפשר להחזיר מ"אפליקציות"</string>
     <string name="cleaned">הזיכרון נוקה. פונו %1$d MB</string>
     <string name="updating">מוריד את הגרסה החדשה…</string>
-    <string name="projector_settings">הגדרות המקרן</string>
+    <string name="projector_settings">הגדרות המערכת</string>
     <string name="a11y_desc">מסך הבית: עוצמת קול, לחיצה ארוכה על בית והתראות</string>
     <string name="hidden_title_done">%1$s הוסתרה</string>
     <string name="hidden_sub_done">אפשר להחזיר אותה מ"אפליקציות"</string>
@@ -101,4 +101,35 @@
     <string name="alert_note">לא תחליף לאפליקציה הרשמית של פיקוד העורף</string>
     <string name="alert_test">בדיקת התרעה</string>
     <string name="alert_test_sub">מציג התרעה לדוגמה עם צליל</string>
+    <string name="sys_sub">תצוגה, צליל, רשת ועוד</string>
+    <string name="sys_unavailable">המסך הזה לא זמין במקרן</string>
+    <string name="sys_direct">משנים מכאן</string>
+    <string name="sys_screens">פותח את המסך המקורי</string>
+    <string name="sys_text">גודל טקסט במערכת</string>
+    <string name="sys_cec">שליטה במקרן דרך HDMI (CEC)</string>
+    <string name="sys_cec_off">המקרן כבה יחד עם הסטיק</string>
+    <string name="sys_cec_on">המקרן נדלק כשמדליקים את הסטיק</string>
+    <string name="sys_resolution">רזולוציה</string>
+    <string name="sys_display">תצוגה, צבע ו-HDR</string>
+    <string name="sys_sound">צליל וסנכרון שמע</string>
+    <string name="sys_network">רשת ואינטרנט</string>
+    <string name="sys_accessories">שלטים ואביזרים</string>
+    <string name="sys_apps">אפליקציות והרשאות</string>
+    <string name="sys_storage">אחסון</string>
+    <string name="sys_energy">חיסכון באנרגיה</string>
+    <string name="sys_datetime">תאריך ושעה</string>
+    <string name="sys_language">שפה</string>
+    <string name="sys_keyboard">מקלדת</string>
+    <string name="sys_captions">כתוביות</string>
+    <string name="sys_accessibility">נגישות</string>
+    <string name="sys_privacy">פרטיות</string>
+    <string name="sys_accounts">חשבונות ופרופילים</string>
+    <string name="sys_about">אודות המכשיר</string>
+    <string name="sys_all">כל ההגדרות</string>
+    <string-array name="text_sizes">
+        <item>קטן</item>
+        <item>רגיל</item>
+        <item>גדול</item>
+        <item>גדול מאוד</item>
+    </string-array>
 </resources>

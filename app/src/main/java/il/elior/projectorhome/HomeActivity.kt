@@ -503,12 +503,84 @@ class HomeActivity : Activity() {
                 ui.close()
                 if (BeamService.instance?.powerMenu() != true) ui.notice(R.drawable.ic_alert, getString(R.string.restart_unavailable), tint = Color.rgb(255, 170, 60))
             },
-            item(R.drawable.ic_settings, getString(R.string.projector_settings)) { _, _ ->
-                ui.close(); startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            },
+            item(R.drawable.ic_settings, getString(R.string.projector_settings), getString(R.string.sys_sub)) { _, _ -> showSystemSettings() },
             item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
         )
         ui.panel(ui.header(getString(R.string.settings)), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+    }
+
+    // ---------- הגדרות המערכת בעברית ----------
+
+    private fun openScreen(vararg intents: Intent) {
+        ui.close()
+        for (i in intents) {
+            try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) { }
+        }
+        ui.notice(R.drawable.ic_alert, getString(R.string.sys_unavailable), tint = Color.rgb(255, 170, 60))
+    }
+
+    private fun act(a: String) = Intent(a)
+    private fun comp(pkg: String, cls: String) = Intent().setClassName(pkg, cls)
+
+    private fun onOff(v: Boolean) = getString(if (v) R.string.on else R.string.off)
+
+    private fun showSystemSettings() {
+        val cr = contentResolver
+        val G = android.provider.Settings.Global::class.java
+        fun g(k: String) = android.provider.Settings.Global.getInt(cr, k, 0) == 1
+        fun setG(k: String, v: Boolean) = try { android.provider.Settings.Global.putInt(cr, k, if (v) 1 else 0) } catch (e: Exception) { false }
+        val scales = floatArrayOf(0.85f, 1f, 1.15f, 1.3f)
+        val scaleNames = resources.getStringArray(R.array.text_sizes)
+        fun scaleIdx(): Int {
+            val f = android.provider.Settings.System.getFloat(cr, android.provider.Settings.System.FONT_SCALE, 1f)
+            return scales.indices.minByOrNull { kotlin.math.abs(scales[it] - f) } ?: 1
+        }
+        val ts = "com.android.tv.settings"
+        val dl = "com.droidlogic.tv.settings"
+        val direct = listOf(
+            item(R.drawable.ic_tune, getString(R.string.sys_text), scaleNames[scaleIdx()]) { it, v ->
+                val n = (scaleIdx() + 1) % scales.size
+                if (try { android.provider.Settings.System.putFloat(cr, android.provider.Settings.System.FONT_SCALE, scales[n]) } catch (e: Exception) { false })
+                    ui.updateSub(v, it, scaleNames[n])
+                else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_power, getString(R.string.sys_cec), onOff(g("hdmi_control_enabled"))) { it, v ->
+                val n = !g("hdmi_control_enabled")
+                if (setG("hdmi_control_enabled", n)) ui.updateSub(v, it, onOff(n)) else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_power, getString(R.string.sys_cec_off), onOff(g("hdmi_control_auto_device_off_enabled"))) { it, v ->
+                val n = !g("hdmi_control_auto_device_off_enabled")
+                if (setG("hdmi_control_auto_device_off_enabled", n)) ui.updateSub(v, it, onOff(n)) else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_power, getString(R.string.sys_cec_on), onOff(g("hdmi_control_one_touch_play_enabled"))) { it, v ->
+                val n = !g("hdmi_control_one_touch_play_enabled")
+                if (setG("hdmi_control_one_touch_play_enabled", n)) ui.updateSub(v, it, onOff(n)) else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
+            },
+        )
+        val S = android.provider.Settings::class.java
+        val screens = listOf(
+            item(R.drawable.ic_tune, getString(R.string.sys_resolution)) { _, _ -> openScreen(comp(dl, "$dl.sliceprovider.dialog.AdjustResolutionDialogActivity"), comp(ts, "$ts.device.displaysound.DisplaySoundActivity")) },
+            item(R.drawable.ic_palette, getString(R.string.sys_display)) { _, _ -> openScreen(comp(ts, "$ts.device.displaysound.DisplaySoundActivity"), act(android.provider.Settings.ACTION_DISPLAY_SETTINGS)) },
+            item(R.drawable.ic_volume, getString(R.string.sys_sound)) { _, _ -> openScreen(comp(dl, "$dl.SoundActivity"), act(android.provider.Settings.ACTION_SOUND_SETTINGS)) },
+            item(R.drawable.ic_wifi, getString(R.string.sys_network)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_WIFI_SETTINGS)) },
+            item(R.drawable.ic_bluetooth, getString(R.string.sys_accessories)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) },
+            item(R.drawable.ic_apps, getString(R.string.sys_apps)) { _, _ -> openScreen(comp(ts, "$ts.device.apps.AppsActivity"), act(android.provider.Settings.ACTION_APPLICATION_SETTINGS)) },
+            item(R.drawable.ic_store, getString(R.string.sys_storage)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS)) },
+            item(R.drawable.ic_moon, getString(R.string.sys_energy)) { _, _ -> openScreen(comp(ts, "$ts.device.eco.EnergyModesActivity")) },
+            item(R.drawable.ic_restart, getString(R.string.sys_datetime)) { _, _ -> openScreen(comp(ts, "$ts.system.DateTimeActivity"), act(android.provider.Settings.ACTION_DATE_SETTINGS)) },
+            item(R.drawable.ic_info, getString(R.string.sys_language)) { _, _ -> openScreen(comp(ts, "$ts.system.LanguageActivity"), act(android.provider.Settings.ACTION_LOCALE_SETTINGS)) },
+            item(R.drawable.ic_tune, getString(R.string.sys_keyboard)) { _, _ -> openScreen(comp(ts, "$ts.inputmethod.KeyboardActivity"), act(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS)) },
+            item(R.drawable.ic_info, getString(R.string.sys_captions)) { _, _ -> openScreen(comp(ts, "$ts.system.CaptionSetupActivity"), act(android.provider.Settings.ACTION_CAPTIONING_SETTINGS)) },
+            item(R.drawable.ic_info, getString(R.string.sys_accessibility)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            item(R.drawable.ic_hide, getString(R.string.sys_privacy)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_PRIVACY_SETTINGS)) },
+            item(R.drawable.ic_settings, getString(R.string.sys_accounts)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_SYNC_SETTINGS), act(android.provider.Settings.ACTION_SETTINGS)) },
+            item(R.drawable.ic_info, getString(R.string.sys_about)) { _, _ -> openScreen(comp(ts, "$ts.about.AboutActivity"), act(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)) },
+            item(R.drawable.ic_settings, getString(R.string.sys_all)) { _, _ -> openScreen(act(android.provider.Settings.ACTION_SETTINGS)) },
+        )
+        ui.panel(ui.header(getString(R.string.projector_settings)), listOf(
+            Ui.Section(getString(R.string.sys_direct), direct, grid = false),
+            Ui.Section(getString(R.string.sys_screens), screens, grid = false),
+        ))
     }
 
     private fun showAlerts() {
