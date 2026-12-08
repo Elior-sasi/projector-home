@@ -78,19 +78,19 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
             setImageResource(item.icon)
             imageTintList = textColors
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            duplicateParentStateEnabled = true
+            isDuplicateParentStateEnabled = true
         }
         v.addView(icon, LinearLayout.LayoutParams(dp(26f), dp(26f)).apply {
             if (vertical) bottomMargin = dp(8f) else marginEnd = dp(14f)
         })
-        val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; duplicateParentStateEnabled = true }
+        val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; isDuplicateParentStateEnabled = true }
         val title = TextView(activity).apply {
             text = item.label; textSize = 18f; typeface = heeboM; setTextColor(textColors)
-            duplicateParentStateEnabled = true
+            isDuplicateParentStateEnabled = true
         }
         texts.addView(title)
         val sub = TextView(activity).apply {
-            textSize = 14f; typeface = heeboR; setTextColor(subColors); duplicateParentStateEnabled = true
+            textSize = 14f; typeface = heeboR; setTextColor(subColors); isDuplicateParentStateEnabled = true
             visibility = if (item.sub.isNullOrEmpty()) View.GONE else View.VISIBLE
             text = item.sub
         }
