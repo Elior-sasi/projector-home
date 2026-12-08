@@ -224,7 +224,9 @@ class BeamService : AccessibilityService() {
                 // לחיצה ארוכה על בית: מחליף אפליקציות
                 if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
                     homeDownAt = e.eventTime; homeLongFired = false
-                    main.postDelayed(homeLong, 600)
+                    main.postDelayed(homeLong, 450)
+                } else if (e.action == KeyEvent.ACTION_DOWN && (e.flags and KeyEvent.FLAG_LONG_PRESS) != 0 && !homeLongFired) {
+                    main.removeCallbacks(homeLong); homeLong.run(); return true
                 } else if (e.action == KeyEvent.ACTION_UP) {
                     main.removeCallbacks(homeLong)
                     if (homeLongFired) return true
