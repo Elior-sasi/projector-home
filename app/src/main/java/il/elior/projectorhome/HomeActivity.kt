@@ -818,7 +818,8 @@ class HomeActivity : Activity() {
         val root = findViewById<FrameLayout>(R.id.root)
         val top = findViewById<View>(R.id.topBar).bottom
         val ov = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(14, 15, 18)); isClickable = true
+            // שקוף למחצה: האור של מסך הבית ממשיך מאחורי הרשת, עמום יותר
+            setBackgroundColor(Color.argb(110, 14, 15, 18)); isClickable = true
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
         val label = TextView(this).apply {
@@ -843,6 +844,7 @@ class HomeActivity : Activity() {
             sl.ring.setOnFocusChangeListener { _, has ->
                 applyFocus(sl, has, animate = true)
                 if (has) {
+                    shelf.show(app.color, null)
                     label.text = if (app.subtitle.isEmpty()) app.label else "${app.label}  ·  ${app.subtitle}"
                     lastFocusedKey = app.key
                 }
@@ -878,6 +880,9 @@ class HomeActivity : Activity() {
         ov.addView(label, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM))
         root.addView(ov, FrameLayout.LayoutParams(-1, -1).apply { topMargin = top })
         grid = ov
+        // מסתירים את הכותרת והשורה של מסך הבית, ואת הלוגו הגדול - נשאר רק האור
+        findViewById<View>(R.id.titleBlock).visibility = View.INVISIBLE
+        slotsBox.visibility = View.INVISIBLE
         for (sl in slots) sl.ring.isFocusable = false
         (first ?: hiddenBtn).requestFocus()
         ov.announceForAccessibility(getString(R.string.apps_count, items.size))
@@ -887,6 +892,8 @@ class HomeActivity : Activity() {
         val g = grid ?: return
         (g.parent as? android.view.ViewGroup)?.removeView(g)
         grid = null
+        findViewById<View>(R.id.titleBlock).visibility = View.VISIBLE
+        slotsBox.visibility = View.VISIBLE
         for (col in 0 until PER_ROW) bindSlot(slots[col], itemAt(col))
     }
 
