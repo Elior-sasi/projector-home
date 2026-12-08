@@ -496,11 +496,10 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_bell_off, getString(R.string.dnd_title), dndSub(notesCount), on = Prefs.dnd(this)) { it, v ->
                 val n = !Prefs.dnd(this); Prefs.setDnd(this, n); ui.updateSub(v, it, dndSub(Notes.all().size))
             },
-            item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
             item(R.drawable.ic_palette, getString(R.string.look_title)) { _, _ -> showLook() },
+            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
         )
         val system = listOf(
-            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
             item(R.drawable.ic_alert, getString(R.string.alert_title), if (Prefs.alertArea(this).isEmpty()) getString(R.string.off) else Prefs.alertArea(this)) { _, _ -> showAlerts() },
             item(R.drawable.ic_power, getString(R.string.start_app_title), startAppSub()) { _, _ -> showStartAppPicker() },
             item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
