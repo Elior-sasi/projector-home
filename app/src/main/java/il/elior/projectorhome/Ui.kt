@@ -97,6 +97,12 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
         texts.addView(sub)
         v.addView(texts)
         v.tag = sub
+        // צבעים מפורשים בפוקוס - ניגודיות מלאה על הרקע הלבן
+        v.setOnFocusChangeListener { _, f ->
+            val fg = if (f) Color.rgb(17, 17, 20) else Color.WHITE
+            title.setTextColor(fg); icon.imageTintList = ColorStateList.valueOf(fg)
+            sub.setTextColor(if (f) Color.rgb(60, 60, 68) else Color.argb(190, 255, 255, 255))
+        }
         v.contentDescription = listOfNotNull(item.label, item.sub).joinToString(", ")
         v.setOnClickListener { item.onClick(item, v) }
         v.setOnKeyListener { _, k, e -> if (k == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) { close(); true } else k == KeyEvent.KEYCODE_BACK }
