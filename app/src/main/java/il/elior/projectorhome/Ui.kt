@@ -153,10 +153,11 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
                 val grid = GridLayout(activity).apply { columnCount = 2; layoutDirection = View.LAYOUT_DIRECTION_RTL }
                 sec.items.forEachIndexed { i, it ->
                     val c = card(it, vertical = true)
+                    (c.tag as? TextView)?.apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
                     if (first == null) first = c
                     grid.addView(c, GridLayout.LayoutParams(
                         GridLayout.spec(i / 2), GridLayout.spec(i % 2, 1f),
-                    ).apply { width = 0; setMargins(dp(5f), dp(5f), dp(5f), dp(5f)) })
+                    ).apply { width = 0; height = dp(150f); setMargins(dp(5f), dp(5f), dp(5f), dp(5f)) })
                 }
                 body.addView(grid)
             } else {

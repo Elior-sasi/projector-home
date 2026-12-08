@@ -99,6 +99,21 @@ object SysInfo {
         return "מחובר · אות $word"
     }
 
+    /** מצב ה-Bluetooth: כבוי, פועל, או שם המכשיר המחובר. */
+    @Suppress("MissingPermission")
+    fun bluetooth(c: Context): String {
+        val bm = c.getSystemService(android.bluetooth.BluetoothManager::class.java) ?: return "לא זמין"
+        val ad = bm.adapter ?: return "לא זמין"
+        return try {
+            if (!ad.isEnabled) return "כבוי"
+            val names = ad.bondedDevices.filter { d ->
+                try { d.javaClass.getMethod("isConnected").invoke(d) as Boolean } catch (e: Exception) { false }
+            }.filter { d -> d.bluetoothClass?.majorDeviceClass != android.bluetooth.BluetoothClass.Device.Major.PERIPHERAL }
+                .mapNotNull { it.name }
+            if (names.isEmpty()) "פועל · לא מחובר" else "מחובר · " + names.joinToString(", ")
+        } catch (e: SecurityException) { "פועל" }
+    }
+
     fun uptime(): String {
         val m = SystemClock.elapsedRealtime() / 60_000
         return if (m < 60) "$m דקות" else "${m / 60} שעות ו-${m % 60} דקות"

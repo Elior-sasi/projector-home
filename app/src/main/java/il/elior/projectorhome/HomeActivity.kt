@@ -438,6 +438,9 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_wifi, "Wi-Fi", SysInfo.wifi(this)) { _, _ ->
                 ui.close(); startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             },
+            item(R.drawable.ic_bluetooth, "Bluetooth", SysInfo.bluetooth(this)) { _, _ ->
+                ui.close(); startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            },
             item(R.drawable.ic_moon, getString(R.string.sleep_timer), sleepSub, on = sleepAt > System.currentTimeMillis()) { it, v ->
                 val steps = intArrayOf(0, 15, 30, 45, 60, 90)
                 val curMin = if (Prefs.sleepAt(this) > System.currentTimeMillis()) ((Prefs.sleepAt(this) - System.currentTimeMillis()) / 60_000 + 1).toInt() else 0
@@ -449,9 +452,9 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_info, getString(R.string.notes_title), if (notesCount == 0) getString(R.string.notes_none_short) else getString(R.string.notes_count, notesCount)) { _, _ -> showNotes() },
             item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
             item(R.drawable.ic_palette, getString(R.string.look_title)) { _, _ -> showLook() },
+            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
         )
         val system = listOf(
-            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
             item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
                 ui.close()
                 if (!Power.sleepNow(this)) ui.notice(R.drawable.ic_alert, getString(R.string.power_no_admin), tint = Color.rgb(255, 170, 60))

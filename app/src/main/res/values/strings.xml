@@ -33,7 +33,7 @@
     <string name="sleep_in">בעוד %1$d דקות</string>
     <string name="off">כבוי</string>
     <string name="on">מופעל</string>
-    <string name="clean_sub">סוגר אפליקציות ברקע</string>
+    <string name="clean_sub">סוגר את הרקע</string>
     <string name="notes_title">התראות</string>
     <string name="notes_none_short">אין חדשות</string>
     <string name="notes_count">%1$d התראות</string>
