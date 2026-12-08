@@ -100,10 +100,10 @@ private class DustGlow(ctx: Context) : View(ctx) {
     // פלטה צבעונית ורוויה
     private val cols = intArrayOf(Color.rgb(0, 170, 230), Color.rgb(40, 210, 150), Color.rgb(140, 90, 255),
         Color.rgb(255, 80, 160), Color.rgb(255, 140, 40), Color.rgb(250, 200, 40), Color.rgb(60, 120, 255))
-    private val hue = FloatArray(80) { rnd.nextFloat() * 360f }
     private val hsv = floatArrayOf(0f, 0.55f, 1f)
     private val rnd = java.util.Random()
     private val n = 80
+    private val hue = FloatArray(80) { rnd.nextFloat() * 360f }
     private val ang = FloatArray(n) { (Math.PI * (0.45 + rnd.nextFloat() * 0.6)).toFloat() }
     private val rad = FloatArray(n) { rnd.nextFloat() }
     private val size = FloatArray(n) { rnd.nextFloat() * 1.7f + 0.4f }
