@@ -530,7 +530,7 @@ class HomeActivity : Activity() {
         val fmt = java.text.SimpleDateFormat("d.M.yyyy HH:mm", java.util.Locale.getDefault())
         val whatsNew = item(R.drawable.ic_info, getString(R.string.about_new), getString(R.string.loading)) { _, _ -> }
         ui.panel(ui.header(getString(R.string.about_title)), listOf(Ui.Section(null, listOf(
-            item(R.drawable.ic_info, getString(R.string.about_version), "Beam ${pi.versionName}") { _, _ -> },
+            item(R.drawable.ic_info, getString(R.string.about_version), pi.versionName ?: "") { _, _ -> },
             item(R.drawable.ic_restart, getString(R.string.about_updated), fmt.format(java.util.Date(pi.lastUpdateTime))) { _, _ -> },
             whatsNew,
             item(R.drawable.ic_check, getString(R.string.backup_title),
