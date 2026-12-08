@@ -73,5 +73,6 @@ object Backup {
 
     /** בהפעלה ראשונה אחרי התקנה מחדש: אם אין סידור והגיבוי קיים, משחזרים לבד. */
     fun restoreIfFresh(c: Context): Boolean =
-        if (!prefs(c).contains("order") && exists()) restore(c) else false
+        // רק בהתקנה מאפס: "known" נשמר בטעינה הראשונה ולא נמחק אף פעם
+        if (!prefs(c).contains("known") && !prefs(c).contains("order") && exists()) restore(c) else false
 }
