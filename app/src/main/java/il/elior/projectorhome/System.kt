@@ -108,7 +108,7 @@ object SysInfo {
             if (!ad.isEnabled) return "כבוי"
             val names = ad.bondedDevices.filter { d ->
                 try { d.javaClass.getMethod("isConnected").invoke(d) as Boolean } catch (e: Exception) { false }
-            }.filter { d -> d.bluetoothClass?.majorDeviceClass != android.bluetooth.BluetoothClass.Device.Major.PERIPHERAL }
+            }.filter { d -> d.bluetoothClass?.majorDeviceClass == android.bluetooth.BluetoothClass.Device.Major.AUDIO_VIDEO } // רק רמקולים ואוזניות, לא השלט
                 .mapNotNull { it.name }
             if (names.isEmpty()) "פועל · לא מחובר" else "מחובר · " + names.joinToString(", ")
         } catch (e: SecurityException) { "פועל" }

@@ -76,21 +76,19 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
         }
         val icon = ImageView(activity).apply {
             setImageResource(item.icon)
-            imageTintList = textColors
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            isDuplicateParentStateEnabled = true
         }
         v.addView(icon, LinearLayout.LayoutParams(dp(26f), dp(26f)).apply {
             if (vertical) bottomMargin = dp(8f) else marginEnd = dp(14f)
         })
         val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; isDuplicateParentStateEnabled = true }
         val title = TextView(activity).apply {
-            text = item.label; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 18f; typeface = heeboM; setTextColor(textColors)
-            isDuplicateParentStateEnabled = true
+            text = item.label; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; textSize = 18f; typeface = heeboM; setTextColor(Color.WHITE)
         }
         texts.addView(title)
         val sub = TextView(activity).apply {
-            textSize = 14f; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; typeface = heeboR; setTextColor(subColors); isDuplicateParentStateEnabled = true
+            textSize = 14f; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; typeface = heeboR; setTextColor(Color.argb(190, 255, 255, 255))
             visibility = if (item.sub.isNullOrEmpty()) View.GONE else View.VISIBLE
             text = item.sub
         }

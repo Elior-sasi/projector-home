@@ -484,7 +484,7 @@ class HomeActivity : Activity() {
                 ui.updateSub(v, it, if (next == 0) getString(R.string.off) else getString(R.string.sleep_in, next))
             },
             item(R.drawable.ic_clean, getString(R.string.nav_clean), getString(R.string.clean_sub)) { _, _ -> ui.close(); cleanMemory() },
-            item(R.drawable.ic_info, getString(R.string.notes_title), if (notesCount == 0) getString(R.string.notes_none_short) else getString(R.string.notes_count, notesCount)) { _, _ -> showNotes() },
+            item(R.drawable.ic_bell, getString(R.string.notes_title), if (notesCount == 0) getString(R.string.notes_none_short) else getString(R.string.notes_count, notesCount)) { _, _ -> showNotes() },
             item(R.drawable.ic_bell_off, getString(R.string.dnd_title), dndSub(notesCount), on = Prefs.dnd(this)) { it, v ->
                 val n = !Prefs.dnd(this); Prefs.setDnd(this, n); ui.updateSub(v, it, dndSub(Notes.all().size))
             },
