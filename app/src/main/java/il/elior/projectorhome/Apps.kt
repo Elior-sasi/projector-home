@@ -96,7 +96,12 @@ object Apps {
                 pm.getActivityBanner(component) ?: pm.getApplicationBanner(pkg)
             } catch (e: Exception) { null }
             val icon = try { info.loadIcon(pm) } catch (e: Exception) { null }
-            val color = dominantColor(banner ?: icon)
+            // הצבע נשמר בזיכרון לפי גרסת האפליקציה, כדי לא לחשב אותו בכל טעינה
+            val ver = try { pm.getPackageInfo(pkg, 0).longVersionCode } catch (e: Exception) { 0L }
+            val cp = ctx.getSharedPreferences("colors", Context.MODE_PRIVATE)
+            val cached = cp.getString(pkg, null)?.split(":")
+            val color = if (cached != null && cached.size == 2 && cached[0] == ver.toString()) cached[1].toInt()
+                else dominantColor(banner ?: icon).also { cp.edit().putString(pkg, "$ver:$it").apply() }
             val colorless = color == FALLBACK
             items += AppItem(pkg, label, launch, banner, icon, color, subtitles[pkg] ?: "", null, colorless)
         }

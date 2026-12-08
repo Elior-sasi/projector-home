@@ -79,10 +79,13 @@ class HomeActivity : Activity() {
             slots += s
         }
         ui = Ui(this, findViewById(R.id.root))
-        SelfHeal.run(this)
-        if (Backup.restoreIfFresh(this)) main.postDelayed({ ui.notice(R.drawable.ic_check, getString(R.string.backup_restored)) }, 1500)
+        // עבודה שלא צריכה להאט את הופעת המסך: ברקע, לפני טעינת האפליקציות (אותו תור)
+        io.execute {
+            SelfHeal.run(this)
+            if (Backup.restoreIfFresh(this)) main.postDelayed({ ui.notice(R.drawable.ic_check, getString(R.string.backup_restored)) }, 1500)
+        }
         Backup.watch(this)
-        Backup.save(this)
+        main.postDelayed({ io.execute { Backup.save(this) } }, 20_000L)
         setupNav()
 
         registerReceiver(packagesChanged, IntentFilter().apply {
@@ -120,8 +123,8 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (movingIndex >= 0) endMove()
-        checkUpdate()
-        autoClean()
+        // מיד אחרי עלייה לא מעמיסים: בדיקת עדכון וניקוי זיכרון מחכים
+        if (android.os.SystemClock.elapsedRealtime() > 3 * 60_000L) { checkUpdate(); autoClean() }
         main.removeCallbacks(periodicCheck)
         main.postDelayed(periodicCheck, 30 * 60_000L)
     }
