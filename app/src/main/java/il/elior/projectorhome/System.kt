@@ -59,7 +59,9 @@ object Power {
         am.cancel(pi(c))
         if (minutes <= 0) { Prefs.setSleepAt(c, 0); return }
         val at = System.currentTimeMillis() + minutes * 60_000L
-        am.setWindow(AlarmManager.RTC_WAKEUP, at, 30_000L, pi(c))
+        // בלי הרשאת שעון מדויק המערכת נותנת חלון של 10 דקות, אז מבקשים מדויק (ההרשאה ניתנת דרך ADB)
+        if (am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(c))
+        else am.setWindow(AlarmManager.RTC_WAKEUP, at, 30_000L, pi(c))
         Prefs.setSleepAt(c, at)
     }
 }
