@@ -319,6 +319,13 @@ class HomeActivity : Activity() {
         findViewById<View>(R.id.navSettings).setOnClickListener {
             startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+        // כפתורי אייקון: השם מופיע לידם רק כשעומדים עליהם
+        listOf(R.id.navSearch, R.id.navClean, R.id.navSettings).forEach { id ->
+            val v = findViewById<TextView>(id)
+            v.setOnFocusChangeListener { _, has ->
+                v.text = if (has) "  " + v.contentDescription else ""
+            }
+        }
         // מהפס העליון, למטה חוזר לשורה
         listOf(R.id.navHome, R.id.navApps, R.id.navSearch, R.id.navClean, R.id.navUpdate, R.id.navSettings).forEach { id ->
             findViewById<View>(id).setOnKeyListener { _, keyCode, e ->
