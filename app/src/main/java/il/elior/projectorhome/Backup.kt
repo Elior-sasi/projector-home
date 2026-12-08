@@ -13,6 +13,7 @@ import java.io.File
  */
 object Backup {
     private val file get() = File(Environment.getExternalStorageDirectory(), "Documents/Beam/beam-backup.json")
+    private val LONG_KEYS = setOf("sleepAt")
     private var listener: SharedPreferences.OnSharedPreferenceChangeListener? = null
 
     private fun prefs(c: Context) = c.getSharedPreferences("home", Context.MODE_PRIVATE)
@@ -61,7 +62,7 @@ object Backup {
                         e.putStringSet(k, (0 until a.length()).map { a.getString(it) }.toSet())
                     }
                     is Boolean -> e.putBoolean(k, v)
-                    is Int -> e.putInt(k, v)
+                    is Int -> if (k in LONG_KEYS) e.putLong(k, v.toLong()) else e.putInt(k, v)
                     is Long -> e.putLong(k, v)
                     is Double -> e.putFloat(k, v.toFloat())
                     is String -> e.putString(k, v)

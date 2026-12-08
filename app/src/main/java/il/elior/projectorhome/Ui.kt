@@ -278,7 +278,8 @@ object Prefs {
     /** 0 = חלשה, 1 = רגילה, 2 = חזקה */
     fun glow(c: Context) = p(c).getInt("glow", 1)
     fun setGlow(c: Context, v: Int) = p(c).edit().putInt("glow", v).apply()
-    fun sleepAt(c: Context) = p(c).getLong("sleepAt", 0L)
+    // נקרא כמספר כלשהו: אחרי שחזור מגיבוי הערך יכול להישמר כ-Int
+    fun sleepAt(c: Context) = (p(c).all["sleepAt"] as? Number)?.toLong() ?: 0L
     fun setSleepAt(c: Context, v: Long) = p(c).edit().putLong("sleepAt", v).apply()
     fun dnd(c: Context) = p(c).getBoolean("dnd", false)
     fun setDnd(c: Context, v: Boolean) = p(c).edit().putBoolean("dnd", v).apply()
