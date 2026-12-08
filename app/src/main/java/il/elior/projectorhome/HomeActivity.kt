@@ -492,6 +492,7 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
         )
         val system = listOf(
+            item(R.drawable.ic_alert, getString(R.string.alert_title), if (Prefs.alertArea(this).isEmpty()) getString(R.string.off) else Prefs.alertArea(this)) { _, _ -> showAlerts() },
             item(R.drawable.ic_power, getString(R.string.start_app_title), startAppSub()) { _, _ -> showStartAppPicker() },
             item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
                 ui.close()
@@ -507,6 +508,21 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
         )
         ui.panel(ui.header(getString(R.string.settings)), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+    }
+
+    private fun showAlerts() {
+        val on = Prefs.alertArea(this).isNotEmpty()
+        ui.panel(ui.header(getString(R.string.alert_title)), listOf(Ui.Section(getString(R.string.alert_note), listOf(
+            item(R.drawable.ic_alert, getString(R.string.alert_area), if (on) Prefs.alertArea(this) else getString(R.string.off), on = on) { it, v ->
+                val n = if (Prefs.alertArea(this).isEmpty()) "ירושלים" else ""
+                Prefs.setAlertArea(this, n); ui.updateSub(v, it, if (n.isEmpty()) getString(R.string.off) else n)
+            },
+            item(R.drawable.ic_check, getString(R.string.alert_test), getString(R.string.alert_test_sub)) { _, _ ->
+                ui.close()
+                val r = BeamService.instance?.redAlert
+                if (r != null) r.test() else ui.notice(R.drawable.ic_alert, getString(R.string.restart_unavailable), tint = Color.rgb(255, 170, 60))
+            },
+        ), grid = false)))
     }
 
     private fun startAppSub(): String {

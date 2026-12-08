@@ -287,6 +287,9 @@ object Prefs {
     /** אפליקציה שנפתחת כשהמקרן נדלק. ריק = כבוי */
     fun startApp(c: Context) = p(c).getString("startApp", "") ?: ""
     fun setStartApp(c: Context, v: String) = p(c).edit().putString("startApp", v).apply()
+    /** אזור התרעות צבע אדום (תחילת שם האזור בפיקוד העורף). ריק = כבוי */
+    fun alertArea(c: Context) = p(c).getString("alertArea", "ירושלים") ?: ""
+    fun setAlertArea(c: Context, v: String) = p(c).edit().putString("alertArea", v).apply()
     fun autoClean(c: Context) = p(c).getBoolean("autoClean", true)
     fun setAutoClean(c: Context, v: Boolean) = p(c).edit().putBoolean("autoClean", v).apply()
 }

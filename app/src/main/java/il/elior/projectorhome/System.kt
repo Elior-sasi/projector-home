@@ -226,10 +226,14 @@ class BeamService : AccessibilityService() {
         wm = getSystemService(WindowManager::class.java)
         audio = getSystemService(AudioManager::class.java)
         registerReceiver(screenOn, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
+        redAlert = RedAlert(this).also { it.start() }
     }
+
+    var redAlert: RedAlert? = null
 
     override fun onDestroy() {
         instance = null
+        redAlert?.stop()
         try { unregisterReceiver(screenOn) } catch (e: Exception) {}
         super.onDestroy()
     }

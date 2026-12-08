@@ -96,4 +96,9 @@
     <string name="start_app_current">נבחרה</string>
     <string name="start_app_done">%1$s תיפתח כשהמקרן נדלק</string>
     <string name="start_app_off_done">בהדלקה יופיע מסך הבית</string>
+    <string name="alert_title">התרעות צבע אדום</string>
+    <string name="alert_area">אזור</string>
+    <string name="alert_note">לא תחליף לאפליקציה הרשמית של פיקוד העורף</string>
+    <string name="alert_test">בדיקת התרעה</string>
+    <string name="alert_test_sub">מציג התרעה לדוגמה עם צליל</string>
 </resources>
