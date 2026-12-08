@@ -628,7 +628,8 @@ class HomeActivity : Activity() {
             val after = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
             val freedMb = ((after - before) / (1024 * 1024)).coerceAtLeast(0).toInt()
             main.post {
-                ui.notice(R.drawable.ic_check, getString(if (auto) R.string.cleaned_auto else R.string.cleaned_title), getString(R.string.cleaned_sub, freedMb))
+                // ניקוי אוטומטי קורה בשקט, בלי הודעה
+                if (!auto) ui.notice(R.drawable.ic_check, getString(R.string.cleaned_title), getString(R.string.cleaned_sub, freedMb))
             }
         }
     }
