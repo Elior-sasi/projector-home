@@ -79,6 +79,7 @@ class HomeActivity : Activity() {
             slots += s
         }
         ui = Ui(this, findViewById(R.id.root))
+        SelfHeal.run(this)
         if (Backup.restoreIfFresh(this)) main.postDelayed({ ui.notice(R.drawable.ic_check, getString(R.string.backup_restored)) }, 1500)
         Backup.watch(this)
         Backup.save(this)

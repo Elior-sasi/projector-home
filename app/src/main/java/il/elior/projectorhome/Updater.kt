@@ -79,8 +79,30 @@ class InstallReceiver : BroadcastReceiver() {
 /** אחרי שהעדכון הותקן, Android סוגר את Beam. זה מחזיר את מסך הבית מיד. */
 class UpdatedReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        SelfHeal.run(ctx)
         val home = Intent(ctx, HomeActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         try { ctx.startActivity(home) } catch (_: Exception) {}
+    }
+}
+
+
+/**
+ * אחרי עדכון המערכת מכבה לפעמים את שירות הנגישות (ווליום, התרעות, כרטיסים).
+ * עם ההרשאה WRITE_SECURE_SETTINGS (נשארת אחרי עדכון) מחזירים אותו לבד.
+ */
+object SelfHeal {
+    fun run(ctx: Context) {
+        try {
+            val cr = ctx.contentResolver
+            val me = ctx.packageName + "/" + BeamService::class.java.name
+            val cur = android.provider.Settings.Secure.getString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+            val list = cur.split(":").filter { it.isNotBlank() }
+            val short = ctx.packageName + "/.BeamService"
+            if (list.none { it == me || it == short }) {
+                android.provider.Settings.Secure.putString(cr, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (list + short).joinToString(":"))
+            }
+            android.provider.Settings.Secure.putInt(cr, android.provider.Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        } catch (e: Exception) { }
     }
 }
