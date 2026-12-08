@@ -186,7 +186,7 @@ class BeamNotifications : NotificationListenerService() {
         if (title.isEmpty() && text.isEmpty()) return
         val app = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(sbn.packageName, 0)).toString() } catch (e: Exception) { sbn.packageName }
         Notes.add(BeamNote(app, title, text, sbn.postTime))
-        BeamService.instance?.showCard(app, if (title.isNotEmpty()) title else text)
+        if (!Prefs.dnd(this)) BeamService.instance?.showCard(app, if (title.isNotEmpty()) title else text)
     }
 }
 

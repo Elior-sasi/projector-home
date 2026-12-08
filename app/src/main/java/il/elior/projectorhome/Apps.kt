@@ -20,6 +20,7 @@ data class AppItem(
     val subtitle: String,
     val logo: Bitmap?,
     val colorless: Boolean = false,
+    val isNew: Boolean = false,
 )
 
 object Apps {
@@ -99,7 +100,22 @@ object Apps {
         }
 
 
-        return applyOrder(ctx, items)
+        // "חדש": אפליקציה שלא הייתה ברשימה הקודמת ועוד לא נפתחה
+        val p = prefs(ctx)
+        val keys = items.map { it.key }.toSet()
+        val known = p.getStringSet("known", null)
+        val result = if (known == null) {
+            p.edit().putStringSet("known", keys).apply(); items
+        } else items.map { if (it.key !in known) it.copy(isNew = true) else it }
+        val ordered = applyOrder(ctx, result)
+        return ordered.filter { it.isNew } + ordered.filter { !it.isNew }
+    }
+
+    /** האפליקציה נפתחה: התג "חדש" יורד. */
+    fun markSeen(ctx: Context, key: String) {
+        val p = prefs(ctx)
+        val known = (p.getStringSet("known", null) ?: emptySet()).toMutableSet()
+        if (known.add(key)) p.edit().putStringSet("known", known).apply()
     }
 
     private fun applyOrder(ctx: Context, items: List<AppItem>): List<AppItem> {

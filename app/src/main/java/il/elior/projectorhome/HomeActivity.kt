@@ -34,6 +34,7 @@ class HomeActivity : Activity() {
         val fallbackName: TextView = root.findViewById(R.id.fallbackName)
         val shine: View = root.findViewById(R.id.shine)
         val glow: View = root.findViewById(R.id.glow)
+        val badge: TextView = root.findViewById(R.id.badge)
     }
 
     private lateinit var shelf: ShelfView
@@ -109,6 +110,7 @@ class HomeActivity : Activity() {
         super.onResume()
         if (movingIndex >= 0) endMove()
         checkUpdate()
+        autoClean()
         main.removeCallbacks(periodicCheck)
         main.postDelayed(periodicCheck, 30 * 60_000L)
     }
@@ -268,8 +270,9 @@ class HomeActivity : Activity() {
             s.icon.setImageDrawable(item.icon); s.icon.visibility = View.VISIBLE
             s.fallbackName.text = item.label; s.fallbackName.visibility = View.VISIBLE
         }
-        val desc = if (item.subtitle.isEmpty()) item.label else "${item.label}, ${item.subtitle}"
-        s.ring.contentDescription = desc
+        s.badge.visibility = if (item.isNew) View.VISIBLE else View.GONE
+        val base = if (item.subtitle.isEmpty()) item.label else "${item.label}, ${item.subtitle}"
+        s.ring.contentDescription = if (item.isNew) "$base, ${getString(R.string.badge_new)}" else base
         applyFocus(s, s.ring.isFocused, animate = false)
     }
 
@@ -318,6 +321,12 @@ class HomeActivity : Activity() {
     }
 
     private fun open(item: AppItem) {
+        if (item.isNew) {
+            Apps.markSeen(this, item.key)
+            val i = items.indexOfFirst { it.key == item.key }
+            if (i >= 0) items[i] = item.copy(isNew = false)
+            main.postDelayed({ reload() }, 1500)
+        }
         try { startActivity(item.intent) }
         catch (e: Exception) { ui.notice(R.drawable.ic_alert, "לא הצלחתי לפתוח את ${item.label}", tint = Color.rgb(255, 170, 60)) }
     }
@@ -472,6 +481,9 @@ class HomeActivity : Activity() {
             },
             item(R.drawable.ic_clean, getString(R.string.nav_clean), getString(R.string.clean_sub)) { _, _ -> ui.close(); cleanMemory() },
             item(R.drawable.ic_info, getString(R.string.notes_title), if (notesCount == 0) getString(R.string.notes_none_short) else getString(R.string.notes_count, notesCount)) { _, _ -> showNotes() },
+            item(R.drawable.ic_bell_off, getString(R.string.dnd_title), dndSub(notesCount), on = Prefs.dnd(this)) { it, v ->
+                val n = !Prefs.dnd(this); Prefs.setDnd(this, n); ui.updateSub(v, it, dndSub(Notes.all().size))
+            },
             item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
             item(R.drawable.ic_palette, getString(R.string.look_title)) { _, _ -> showLook() },
             item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
@@ -493,6 +505,9 @@ class HomeActivity : Activity() {
         ui.panel(ui.header(getString(R.string.settings)), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
     }
 
+    private fun dndSub(n: Int) = if (!Prefs.dnd(this)) getString(R.string.off)
+        else if (n > 0) getString(R.string.dnd_on_waiting, n) else getString(R.string.on)
+
     /** מראה: הגדרות של Beam והגדרות מערכת. */
     private fun showLook() {
         val glowNames = resources.getStringArray(R.array.glow_names)
@@ -505,6 +520,9 @@ class HomeActivity : Activity() {
                 },
                 item(R.drawable.ic_swap, getString(R.string.motion_title), getString(if (Prefs.motion(this)) R.string.on else R.string.off)) { it, v ->
                     val n = !Prefs.motion(this); Prefs.setMotion(this, n); ui.updateSub(v, it, getString(if (n) R.string.on else R.string.off))
+                },
+                item(R.drawable.ic_clean, getString(R.string.autoclean_title), getString(if (Prefs.autoClean(this)) R.string.on else R.string.off)) { it, v ->
+                    val n = !Prefs.autoClean(this); Prefs.setAutoClean(this, n); ui.updateSub(v, it, getString(if (n) R.string.on else R.string.off))
                 },
             ), grid = false),
             Ui.Section(getString(R.string.system_title), listOf(
@@ -583,7 +601,19 @@ class HomeActivity : Activity() {
     }
 
     /** ניקוי זיכרון: סוגר אפליקציות שרצות ברקע (לא את זו שפתוחה). */
-    private fun cleanMemory() {
+    private var lastAutoClean = 0L
+
+    /** חזרה לבית עם זיכרון כמעט מלא (פחות מ-400MB פנויים): ניקוי לבד, לכל היותר פעם ב-10 דקות. */
+    private fun autoClean() {
+        if (!Prefs.autoClean(this) || System.currentTimeMillis() - lastAutoClean < 10 * 60_000L) return
+        val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+        val avail = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
+        if (avail >= 400L * 1024 * 1024) return
+        lastAutoClean = System.currentTimeMillis()
+        main.postDelayed({ cleanMemory(auto = true) }, 1200)
+    }
+
+    private fun cleanMemory(auto: Boolean = false) {
         io.execute {
             val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
             val before = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
@@ -598,7 +628,7 @@ class HomeActivity : Activity() {
             val after = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.availMem
             val freedMb = ((after - before) / (1024 * 1024)).coerceAtLeast(0).toInt()
             main.post {
-                ui.notice(R.drawable.ic_check, getString(R.string.cleaned_title), getString(R.string.cleaned_sub, freedMb))
+                ui.notice(R.drawable.ic_check, getString(if (auto) R.string.cleaned_auto else R.string.cleaned_title), getString(R.string.cleaned_sub, freedMb))
             }
         }
     }

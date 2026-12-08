@@ -282,4 +282,8 @@ object Prefs {
     fun setGlow(c: Context, v: Int) = p(c).edit().putInt("glow", v).apply()
     fun sleepAt(c: Context) = p(c).getLong("sleepAt", 0L)
     fun setSleepAt(c: Context, v: Long) = p(c).edit().putLong("sleepAt", v).apply()
+    fun dnd(c: Context) = p(c).getBoolean("dnd", false)
+    fun setDnd(c: Context, v: Boolean) = p(c).edit().putBoolean("dnd", v).apply()
+    fun autoClean(c: Context) = p(c).getBoolean("autoClean", true)
+    fun setAutoClean(c: Context, v: Boolean) = p(c).edit().putBoolean("autoClean", v).apply()
 }

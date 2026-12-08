@@ -86,4 +86,9 @@
     <string name="store_games">משחקים</string>
     <string name="store_missing">האפליקציה לא מותקנת במקרן</string>
     <string name="apps_count">כל האפליקציות, %1$d</string>
+    <string name="badge_new">חדש</string>
+    <string name="dnd_title">לא להפריע</string>
+    <string name="dnd_on_waiting">מופעל · %1$d התראות ממתינות</string>
+    <string name="cleaned_auto">הזיכרון נוקה לבד</string>
+    <string name="autoclean_title">ניקוי זיכרון אוטומטי</string>
 </resources>

@@ -70,6 +70,25 @@
                 android:layout_height="match_parent"
                 android:importantForAccessibility="no" />
         </FrameLayout>
+
+        <TextView
+            android:id="@+id/badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="6dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="2dp"
+            android:background="@drawable/badge_bg"
+            android:text="@string/badge_new"
+            android:textColor="#111114"
+            android:textSize="13sp"
+            android:fontFamily="@font/heebo_medium"
+            android:elevation="30dp"
+            android:visibility="gone"
+            android:importantForAccessibility="no" />
     </FrameLayout>
 
 </LinearLayout>
