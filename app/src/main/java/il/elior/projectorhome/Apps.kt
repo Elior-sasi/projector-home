@@ -28,13 +28,24 @@ object Apps {
     private val defaultOrder = listOf(
         "il.co.stingtv.atv",
         "il.net.hot.nexttv",
-        "tv.freetv.androidtv",
         "com.netflix.ninja",
         "com.google.android.youtube.tv",
-        "com.crunchyroll.crunchyroid",
+        "tv.freetv.androidtv",
         "com.disneyplus.mea",
         "com.amazon.amazonvideo.livingroom",
+        "com.wbd.stream",
+        "com.crunchyroll.crunchyroid",
+        "com.apple.atve.androidtv.appletv",
+        "com.iqiyi.i18n.tv",
+        "com.applicaster.il.ch1",
+        "com.google.android.youtube.tvmusic",
         "org.videolan.vlc",
+        "com.boost.airplay.receiver",
+        "cassian.telegram.ooa.pro",
+        "com.alphainventor.filemanager",
+        "com.anydesk.anydeskandroid",
+        "com.android.vending",
+        "com.google.android.play.games",
     )
 
     private val subtitles = mapOf(
@@ -89,6 +100,8 @@ object Apps {
     }
 
     private fun applyOrder(ctx: Context, items: List<AppItem>): List<AppItem> {
+        // סידור חדש פעם אחת (גרסת סידור 2): מחליף את הסדר השמור, המוסתרות נשארות
+        if (prefs(ctx).getInt("order_rev", 1) < 2) prefs(ctx).edit().remove("order").putInt("order_rev", 2).apply()
         val saved = prefs(ctx).getString("order", null)?.split(",")?.filter { it.isNotBlank() }
         val order = saved ?: defaultOrder
         val rank = order.withIndex().associate { it.value to it.index }
