@@ -106,9 +106,9 @@
     <string name="sys_direct">משנים מכאן</string>
     <string name="sys_screens">פותח את המסך המקורי</string>
     <string name="sys_text">גודל טקסט במערכת</string>
-    <string name="sys_cec">שליטה במקרן דרך HDMI (CEC)</string>
-    <string name="sys_cec_off">המקרן כבה יחד עם הסטיק</string>
-    <string name="sys_cec_on">המקרן נדלק כשמדליקים את הסטיק</string>
+    <string name="sys_cec">שליטה ב-HDMI (CEC)</string>
+    <string name="sys_cec_off">המקרן כבה עם הסטיק</string>
+    <string name="sys_cec_on">המקרן נדלק עם הסטיק</string>
     <string name="sys_resolution">רזולוציה</string>
     <string name="sys_display">תצוגה, צבע ו-HDR</string>
     <string name="sys_sound">צליל וסנכרון שמע</string>

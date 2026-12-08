@@ -101,7 +101,14 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra("switcher", false)) main.postDelayed({ showRecents() }, 150)
+        if (intent.getBooleanExtra("switcher", false)) { main.postDelayed({ showRecents() }, 150); return }
+        // לחיצה על בית: סוגרים הכל וחוזרים לשורה הראשונה
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            if (ui.isOpen) ui.close()
+            if (movingIndex >= 0) endMove()
+            closeGrid()
+            showPage(0, 0)
+        }
     }
 
     override fun onDestroy() {
@@ -188,6 +195,7 @@ class HomeActivity : Activity() {
 
     private fun setupSlot(s: Slot, col: Int) {
         prepSlot(s)
+        s.ring.nextFocusUpId = R.id.navHome
         s.ring.setOnFocusChangeListener { _, has ->
             applyFocus(s, has, animate = true)
             if (has) itemAt(col)?.let { onFocusItem(it) }
@@ -490,9 +498,9 @@ class HomeActivity : Activity() {
             },
             item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
             item(R.drawable.ic_palette, getString(R.string.look_title)) { _, _ -> showLook() },
-            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
         )
         val system = listOf(
+            item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
             item(R.drawable.ic_alert, getString(R.string.alert_title), if (Prefs.alertArea(this).isEmpty()) getString(R.string.off) else Prefs.alertArea(this)) { _, _ -> showAlerts() },
             item(R.drawable.ic_power, getString(R.string.start_app_title), startAppSub()) { _, _ -> showStartAppPicker() },
             item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
@@ -811,6 +819,7 @@ class HomeActivity : Activity() {
             textSize = 20f; setTextColor(Color.WHITE); typeface = title.typeface
             setPadding((48 * density).toInt(), 0, (48 * density).toInt(), (26 * density).toInt())
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            textDirection = View.TEXT_DIRECTION_RTL
         }
         val scroll = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; clipChildren = false }
         val gl = android.widget.GridLayout(this).apply {
