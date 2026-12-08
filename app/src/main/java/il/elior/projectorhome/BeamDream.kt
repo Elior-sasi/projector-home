@@ -97,7 +97,11 @@ private class DustGlow(ctx: Context) : View(ctx) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val start = android.os.SystemClock.uptimeMillis()
-    private val cols = intArrayOf(Color.rgb(20, 150, 190), Color.rgb(60, 190, 170), Color.rgb(110, 110, 230), Color.rgb(200, 120, 70))
+    // פלטה צבעונית ורוויה
+    private val cols = intArrayOf(Color.rgb(0, 170, 230), Color.rgb(40, 210, 150), Color.rgb(140, 90, 255),
+        Color.rgb(255, 80, 160), Color.rgb(255, 140, 40), Color.rgb(250, 200, 40), Color.rgb(60, 120, 255))
+    private val hue = FloatArray(80) { rnd.nextFloat() * 360f }
+    private val hsv = floatArrayOf(0f, 0.55f, 1f)
     private val rnd = java.util.Random()
     private val n = 80
     private val ang = FloatArray(n) { (Math.PI * (0.45 + rnd.nextFloat() * 0.6)).toFloat() }
@@ -116,11 +120,18 @@ private class DustGlow(ctx: Context) : View(ctx) {
         val t = (android.os.SystemClock.uptimeMillis() - start) / 1000f
         val w = width.toFloat(); val h = height.toFloat(); val d = resources.displayMetrics.density
         // צבע: כל צבע כדקה, מעבר רך
-        val k = (t / 60f) % cols.size; val i = k.toInt(); var fr = k - i; fr = fr * fr * (3 - 2 * fr)
+        val k = (t / 45f) % cols.size; val i = k.toInt(); var fr = k - i; fr = fr * fr * (3 - 2 * fr)
         val c = mix(cols[i], cols[(i + 1) % cols.size], fr)
         val ox = w * 0.86f + kotlin.math.sin(t / 9f) * 30 * d; val oy = -10 * d
         paint.shader = RadialGradient(ox, oy, w * 0.8f,
             intArrayOf(Color.argb(150, Color.red(c), Color.green(c), Color.blue(c)), Color.argb(38, Color.red(c), Color.green(c), Color.blue(c)), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w, h, paint)
+        // אור שני, חלש יותר, מהפינה התחתונה השמאלית בצבע אחר מהפלטה
+        val c2 = mix(cols[(i + 3) % cols.size], cols[(i + 4) % cols.size], fr)
+        val bx = w * 0.12f + kotlin.math.cos(t / 11f) * 30 * d; val by = h + 10 * d
+        paint.shader = RadialGradient(bx, by, w * 0.6f,
+            intArrayOf(Color.argb(95, Color.red(c2), Color.green(c2), Color.blue(c2)), Color.argb(22, Color.red(c2), Color.green(c2), Color.blue(c2)), Color.TRANSPARENT),
             floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, paint)
         for (j in 0 until n) {
@@ -128,7 +139,9 @@ private class DustGlow(ctx: Context) : View(ctx) {
             val r = rad[j] * w * 0.75f
             val px = ox + kotlin.math.cos(ang[j]) * r + kotlin.math.sin(t * 0.7f + phase[j]) * 5 * d
             val py = oy + kotlin.math.sin(ang[j]) * r
-            dot.alpha = ((1 - rad[j]) * (0.3f + size[j] / 3f) * 255).toInt().coerceIn(0, 255)
+            // אבק צבעוני: כל גרגר בגוון משלו שמשתנה לאט
+            hsv[0] = (hue[j] + t * 4f) % 360f
+            dot.color = Color.HSVToColor(((1 - rad[j]) * (0.35f + size[j] / 3f) * 255).toInt().coerceIn(0, 255), hsv)
             canvas.drawCircle(px, py, size[j] * d, dot)
         }
         if (!reduce) postInvalidateDelayed(42)
