@@ -74,4 +74,11 @@
         <item>רגילה</item>
         <item>חזקה</item>
     </string-array>
+    <string name="backup_title">גיבוי הסידור</string>
+    <string name="backup_saved">נשמר ב-%1$s · לחיצה שומרת עכשיו</string>
+    <string name="backup_none">עוד לא נשמר</string>
+    <string name="backup_off">אין עדיין הרשאה לשמור גיבוי</string>
+    <string name="backup_restore">שחזור הסידור מהגיבוי</string>
+    <string name="backup_restored">הסידור שוחזר מהגיבוי</string>
+    <string name="backup_missing">לא נמצא גיבוי</string>
 </resources>

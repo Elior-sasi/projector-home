@@ -78,6 +78,9 @@ class HomeActivity : Activity() {
             slots += s
         }
         ui = Ui(this, findViewById(R.id.root))
+        if (Backup.restoreIfFresh(this)) main.postDelayed({ ui.notice(R.drawable.ic_check, getString(R.string.backup_restored)) }, 1500)
+        Backup.watch(this)
+        Backup.save(this)
         setupNav()
 
         registerReceiver(packagesChanged, IntentFilter().apply {
@@ -530,6 +533,18 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_info, getString(R.string.about_version), "Beam ${pi.versionName}") { _, _ -> },
             item(R.drawable.ic_restart, getString(R.string.about_updated), fmt.format(java.util.Date(pi.lastUpdateTime))) { _, _ -> },
             whatsNew,
+            item(R.drawable.ic_check, getString(R.string.backup_title),
+                if (!Backup.canUse()) getString(R.string.backup_off)
+                else if (Backup.lastSaved() > 0) getString(R.string.backup_saved, fmt.format(java.util.Date(Backup.lastSaved())))
+                else getString(R.string.backup_none)) { it, v ->
+                if (Backup.save(this)) ui.updateSub(v, it, getString(R.string.backup_saved, fmt.format(java.util.Date())))
+                else ui.notice(R.drawable.ic_alert, getString(R.string.backup_off), tint = Color.rgb(255, 170, 60))
+            },
+            item(R.drawable.ic_restart, getString(R.string.backup_restore)) { _, _ ->
+                ui.close()
+                if (Backup.restore(this)) { ui.notice(R.drawable.ic_check, getString(R.string.backup_restored)); reload() }
+                else ui.notice(R.drawable.ic_alert, getString(R.string.backup_missing), tint = Color.rgb(255, 170, 60))
+            },
             item(R.drawable.ic_restart, getString(R.string.about_check)) { _, _ -> ui.close(); checkUpdate(manual = true) },
         ), grid = false)))
         io.execute {
