@@ -85,4 +85,5 @@
     <string name="store_play_sub">אפליקציות חדשות ועדכונים</string>
     <string name="store_games">משחקים</string>
     <string name="store_missing">האפליקציה לא מותקנת במקרן</string>
+    <string name="apps_count">כל האפליקציות, %1$d</string>
 </resources>

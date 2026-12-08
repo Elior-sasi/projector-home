@@ -154,7 +154,11 @@ class HomeActivity : Activity() {
             main.post {
                 items = loaded.toMutableList()
                 val idx = items.indexOfFirst { it.key == lastFocusedKey }.coerceAtLeast(0)
-                showPage(idx / PER_ROW, focusCol = idx % PER_ROW)
+                if (grid != null) {
+                    page = idx / PER_ROW
+                    for (col in 0 until PER_ROW) bindSlot(slots[col], itemAt(col))
+                    openGrid()
+                } else showPage(idx / PER_ROW, focusCol = idx % PER_ROW)
             }
         }
     }
@@ -163,7 +167,7 @@ class HomeActivity : Activity() {
 
     // ---------- שורה אחת של 4 ----------
 
-    private fun setupSlot(s: Slot, col: Int) {
+    private fun prepSlot(s: Slot) {
         val r = 10 * density
         s.card.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) =
@@ -174,6 +178,10 @@ class HomeActivity : Activity() {
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.argb(30, 255, 255, 255), Color.TRANSPARENT),
         )
+    }
+
+    private fun setupSlot(s: Slot, col: Int) {
+        prepSlot(s)
         s.ring.setOnFocusChangeListener { _, has ->
             applyFocus(s, has, animate = true)
             if (has) itemAt(col)?.let { onFocusItem(it) }
@@ -317,8 +325,8 @@ class HomeActivity : Activity() {
     // ---------- פס עליון ----------
 
     private fun setupNav() {
-        findViewById<View>(R.id.navHome).setOnClickListener { showPage(0, 0) }
-        findViewById<View>(R.id.navApps).setOnClickListener { showAppsMenu() }
+        findViewById<View>(R.id.navHome).setOnClickListener { closeGrid(); showPage(0, 0) }
+        findViewById<View>(R.id.navApps).setOnClickListener { if (grid == null) openGrid() else closeGrid() }
         findViewById<View>(R.id.navUpdate).setOnClickListener {
             ui.notice(R.drawable.ic_restart, getString(R.string.updating), tint = Color.WHITE)
             io.execute {
@@ -366,11 +374,13 @@ class HomeActivity : Activity() {
         Ui.Item(icon, label, sub, on, click)
 
     /** לחיצה ארוכה על אפליקציה: הזזה, הסתרה ומידע, בשורה ליד האריח. */
-    private fun showAppMenu(idx: Int) {
+    private fun showAppMenu(idx: Int, anchorView: View? = null) {
         val appItem = items[idx]
-        val anchor = slots[idx % PER_ROW].ring
+        val anchor = anchorView ?: slots[idx % PER_ROW].ring
         ui.actionRow(anchor, listOf(
-            item(R.drawable.ic_swap, getString(R.string.menu_move)) { _, _ -> ui.close(); startMove(idx) },
+            item(R.drawable.ic_swap, getString(R.string.menu_move)) { _, _ ->
+                ui.close(); closeGrid(); showPage(idx / PER_ROW, idx % PER_ROW); startMove(idx)
+            },
             item(R.drawable.ic_hide, getString(R.string.menu_hide)) { _, _ ->
                 ui.close()
                 Apps.setHidden(this, appItem.key, true)
@@ -636,11 +646,92 @@ class HomeActivity : Activity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK && ui.isOpen) { ui.close(); return true }
         if (movingIndex >= 0 && keyCode == KeyEvent.KEYCODE_BACK) { endMove(); return true }
+        if (keyCode == KeyEvent.KEYCODE_BACK && grid != null) { closeGrid(); slots[0].ring.requestFocus(); return true }
         return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { /* מסך הבית: חזור לא עושה כלום */ }
+
+    // ---------- כל האפליקציות: רשת של 4 בשורה ----------
+
+    private var grid: FrameLayout? = null
+
+    private fun openGrid() {
+        closeGrid()
+        val root = findViewById<FrameLayout>(R.id.root)
+        val top = findViewById<View>(R.id.topBar).bottom
+        val ov = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(14, 15, 18)); isClickable = true
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        val label = TextView(this).apply {
+            textSize = 20f; setTextColor(Color.WHITE); typeface = title.typeface
+            setPadding((48 * density).toInt(), 0, (48 * density).toInt(), (26 * density).toInt())
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+        }
+        val scroll = android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; clipToPadding = false; clipChildren = false }
+        val gl = android.widget.GridLayout(this).apply {
+            columnCount = PER_ROW; layoutDirection = View.LAYOUT_DIRECTION_RTL; clipChildren = false; clipToPadding = false
+            val pad = (34 * density).toInt(); setPadding(pad, (18 * density).toInt(), pad, (24 * density).toInt())
+        }
+        val inflater = LayoutInflater.from(this)
+        var first: View? = null
+        items.forEachIndexed { idx, it ->
+            val v = inflater.inflate(R.layout.tile, gl, false)
+            val sl = Slot(v)
+            prepSlot(sl)
+            sl.ring.layoutParams = sl.ring.layoutParams.apply { width = (196 * density).toInt(); height = (118 * density).toInt() }
+            bindSlot(sl, it)
+            sl.ring.setOnFocusChangeListener { _, has ->
+                applyFocus(sl, has, animate = true)
+                if (has) {
+                    label.text = if (it.subtitle.isEmpty()) it.label else "${it.label}  ·  ${it.subtitle}"
+                    lastFocusedKey = it.key
+                }
+            }
+            sl.ring.setOnClickListener { open(it) }
+            sl.ring.setOnLongClickListener { showAppMenu(idx, sl.ring); true }
+            gl.addView(v, android.widget.GridLayout.LayoutParams().apply {
+                width = 0; columnSpec = android.widget.GridLayout.spec(idx % PER_ROW, 1f)
+                setMargins(0, (6 * density).toInt(), 0, (10 * density).toInt())
+            })
+            if (first == null || it.key == lastFocusedKey) first = sl.ring
+        }
+        // בסוף: מוסתרות
+        val hiddenCount = Apps.hidden(this).size
+        val hiddenBtn = TextView(this).apply {
+            text = getString(R.string.apps_hidden, hiddenCount); textSize = 18f; setTextColor(Color.WHITE)
+            gravity = android.view.Gravity.CENTER; isFocusable = true; isClickable = true
+            setPadding((22 * density).toInt(), (12 * density).toInt(), (22 * density).toInt(), (12 * density).toInt())
+            background = GradientDrawable().apply { cornerRadius = 30 * density; setColor(Color.argb(30, 255, 255, 255)) }
+            setOnFocusChangeListener { v, has ->
+                (v.background as GradientDrawable).setColor(if (has) Color.WHITE else Color.argb(30, 255, 255, 255))
+                setTextColor(if (has) Color.rgb(17, 17, 20) else Color.WHITE)
+                if (has) label.text = ""
+            }
+            setOnClickListener { showHiddenApps() }
+        }
+        gl.addView(hiddenBtn, android.widget.GridLayout.LayoutParams().apply {
+            columnSpec = android.widget.GridLayout.spec(0, PER_ROW, android.widget.GridLayout.CENTER)
+            setMargins(0, (14 * density).toInt(), 0, 0)
+        })
+        scroll.addView(gl)
+        ov.addView(scroll, FrameLayout.LayoutParams(-1, -1).apply { bottomMargin = (64 * density).toInt() })
+        ov.addView(label, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM))
+        root.addView(ov, FrameLayout.LayoutParams(-1, -1).apply { topMargin = top })
+        grid = ov
+        for (sl in slots) sl.ring.isFocusable = false
+        (first ?: hiddenBtn).requestFocus()
+        ov.announceForAccessibility(getString(R.string.apps_count, items.size))
+    }
+
+    private fun closeGrid() {
+        val g = grid ?: return
+        (g.parent as? android.view.ViewGroup)?.removeView(g)
+        grid = null
+        for (col in 0 until PER_ROW) bindSlot(slots[col], itemAt(col))
+    }
 
     private fun darker(c: Int): Int {
         val hsv = FloatArray(3); Color.colorToHSV(c, hsv); hsv[2] *= 0.8f
