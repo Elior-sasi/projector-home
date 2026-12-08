@@ -86,6 +86,8 @@ class HomeActivity : Activity() {
             addDataScheme("package")
         })
         reload()
+        // בדיקת עדכון דקה אחרי העלייה, כשהרשת כבר מחוברת
+        main.postDelayed({ checkUpdate() }, 60_000L)
     }
 
     override fun onDestroy() {

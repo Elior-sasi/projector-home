@@ -122,16 +122,21 @@ object Apps {
         val bmp = try { toSmallBitmap(d) } catch (e: Exception) { return fallback }
         val buckets = HashMap<Int, FloatArray>() // hue bucket -> [weight, r, g, b]
         val hsv = FloatArray(3)
+        var total = 0; var colorful = 0
         for (y in 0 until bmp.height) for (x in 0 until bmp.width) {
             val p = bmp.getPixel(x, y)
             if (Color.alpha(p) < 200) continue
             Color.colorToHSV(p, hsv)
+            total++
+            if (hsv[1] > 0.35f && hsv[2] > 0.3f) colorful++
             if (hsv[2] < 0.15f) continue
             val w = hsv[1] * hsv[1] * hsv[2] + 0.02f
             val b = (hsv[0] / 20f).toInt()
             val acc = buckets.getOrPut(b) { FloatArray(4) }
             acc[0] += w; acc[1] += Color.red(p) * w; acc[2] += Color.green(p) * w; acc[3] += Color.blue(p) * w
         }
+        // אם רק חלק קטן מהבאנר צבעוני (למשל לוגו קטן בצבעי קשת על רקע אפור), זו אפליקציה "בלי צבע"
+        if (total == 0 || colorful < total * 0.12f) return fallback
         val best = buckets.values.maxByOrNull { it[0] } ?: return fallback
         val c = Color.rgb((best[1] / best[0]).toInt(), (best[2] / best[0]).toInt(), (best[3] / best[0]).toInt())
         Color.colorToHSV(c, hsv)
