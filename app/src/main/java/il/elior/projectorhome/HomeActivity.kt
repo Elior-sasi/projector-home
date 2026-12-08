@@ -594,7 +594,7 @@ class HomeActivity : Activity() {
         ui.panel(ui.header(getString(R.string.projector_settings)), listOf(
             Ui.Section(getString(R.string.sys_direct), direct, grid = false),
             Ui.Section(getString(R.string.sys_screens), screens, grid = false),
-        ))
+        ), back = { showControlCenter() })
     }
 
     private fun showAlerts() {
@@ -609,7 +609,7 @@ class HomeActivity : Activity() {
                 val r = BeamService.instance?.redAlert
                 if (r != null) r.test() else ui.notice(R.drawable.ic_alert, getString(R.string.restart_unavailable), tint = Color.rgb(255, 170, 60))
             },
-        ), grid = false)))
+        ), grid = false)), back = { showControlCenter() })
     }
 
     private fun startAppSub(): String {
@@ -627,7 +627,7 @@ class HomeActivity : Activity() {
                 ui.notice(R.drawable.ic_check, getString(R.string.start_app_done, a.label))
             }
         }
-        ui.panel(ui.header(getString(R.string.start_app_title)), listOf(Ui.Section(null, list, grid = false)))
+        ui.panel(ui.header(getString(R.string.start_app_title)), listOf(Ui.Section(null, list, grid = false)), back = { showControlCenter() })
     }
 
     private fun dndSub(n: Int) = if (!Prefs.dnd(this)) getString(R.string.off)
@@ -666,7 +666,7 @@ class HomeActivity : Activity() {
                     else ui.notice(R.drawable.ic_alert, getString(R.string.no_permission), tint = Color.rgb(255, 170, 60))
                 },
             ), grid = false),
-        ))
+        ), back = { showControlCenter() })
     }
 
     private fun showStatus() {
@@ -675,7 +675,7 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_store, getString(R.string.status_storage), SysInfo.storageFree()) { _, _ -> },
             item(R.drawable.ic_wifi, "Wi-Fi", SysInfo.wifi(this)) { _, _ -> },
             item(R.drawable.ic_power, getString(R.string.status_uptime), SysInfo.uptime()) { _, _ -> },
-        ), grid = false)))
+        ), grid = false)), back = { showControlCenter() })
     }
 
     private fun showNotes() {
@@ -684,7 +684,7 @@ class HomeActivity : Activity() {
         val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
         ui.panel(ui.header(getString(R.string.notes_title)), listOf(Ui.Section(null, notes.map { n ->
             item(R.drawable.ic_info, if (n.title.isNotEmpty()) n.title else n.text, "${n.app} · ${fmt.format(java.util.Date(n.time))}") { _, _ -> }
-        } + item(R.drawable.ic_check, getString(R.string.notes_clear)) { _, _ -> Notes.clear(); ui.close() }, grid = false)))
+        } + item(R.drawable.ic_check, getString(R.string.notes_clear)) { _, _ -> Notes.clear(); ui.close() }, grid = false)), back = { showControlCenter() })
     }
 
     private fun showAbout() {
@@ -708,7 +708,7 @@ class HomeActivity : Activity() {
                 else ui.notice(R.drawable.ic_alert, getString(R.string.backup_missing), tint = Color.rgb(255, 170, 60))
             },
             item(R.drawable.ic_restart, getString(R.string.about_check)) { _, _ -> ui.close(); checkUpdate(manual = true) },
-        ), grid = false)))
+        ), grid = false)), back = { showControlCenter() })
         io.execute {
             val txt = Updater.changes() ?: getString(R.string.about_no_notes)
             main.post {
@@ -800,7 +800,7 @@ class HomeActivity : Activity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK && ui.isOpen) { ui.close(); return true }
+        if (keyCode == KeyEvent.KEYCODE_BACK && ui.isOpen) { ui.back(); return true }
         if (movingIndex >= 0 && keyCode == KeyEvent.KEYCODE_BACK) { endMove(); return true }
         if (keyCode == KeyEvent.KEYCODE_BACK && grid != null) { closeGrid(); slots[0].ring.requestFocus(); return true }
         return super.onKeyDown(keyCode, event)

@@ -103,7 +103,7 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
         }
         v.contentDescription = listOfNotNull(item.label, item.sub).joinToString(", ")
         v.setOnClickListener { item.onClick(item, v) }
-        v.setOnKeyListener { _, k, e -> if (k == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) { close(); true } else k == KeyEvent.KEYCODE_BACK }
+        v.setOnKeyListener { _, k, e -> if (k == KeyEvent.KEYCODE_BACK && e.action == KeyEvent.ACTION_UP) { back(); true } else k == KeyEvent.KEYCODE_BACK }
         return v
     }
 
@@ -120,8 +120,17 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
     class Section(val title: String?, val items: List<Item>, val grid: Boolean)
 
     /** פאנל צדדי בצד שמאל, כמו מרכז בקרה. */
-    fun panel(header: View?, sections: List<Section>, footer: View? = null) {
+    /** לאן Back מחזיר מפאנל פנימי (למשל מ"מראה" חזרה להגדרות). null = סוגר הכל. */
+    private var backTo: (() -> Unit)? = null
+
+    fun back() {
+        val b = backTo
+        if (b != null) { close(); b() } else close()
+    }
+
+    fun panel(header: View?, sections: List<Section>, footer: View? = null, back: (() -> Unit)? = null) {
         close()
+        backTo = back
         returnFocus = activity.currentFocus
         val ov = FrameLayout(activity).apply {
             setBackgroundColor(Color.argb(115, 0, 0, 0))
@@ -227,6 +236,7 @@ class Ui(private val activity: Activity, private val content: ViewGroup) {
 
     fun close() {
         val ov = overlay ?: return
+        backTo = null
         host.removeView(ov)
         overlay = null
         content.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
