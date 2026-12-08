@@ -91,6 +91,9 @@ class HomeActivity : Activity() {
             addDataScheme("package")
         })
         reload()
+        // אחרי הדלקה מלאה (אתחול): פותחים את האפליקציה שנבחרה
+        if (savedInstanceState == null && android.os.SystemClock.elapsedRealtime() < 5 * 60_000L)
+            main.postDelayed({ launchStartApp(this) }, 1500)
         // בדיקת עדכון דקה אחרי העלייה, כשהרשת כבר מחוברת
         main.postDelayed({ checkUpdate() }, 60_000L)
     }
@@ -489,6 +492,7 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_tune, getString(R.string.status_title), getString(R.string.status_sub)) { _, _ -> showStatus() },
         )
         val system = listOf(
+            item(R.drawable.ic_power, getString(R.string.start_app_title), startAppSub()) { _, _ -> showStartAppPicker() },
             item(R.drawable.ic_power, getString(R.string.power_off)) { _, _ ->
                 ui.close()
                 if (!Power.sleepNow(this)) ui.notice(R.drawable.ic_alert, getString(R.string.power_no_admin), tint = Color.rgb(255, 170, 60))
@@ -503,6 +507,24 @@ class HomeActivity : Activity() {
             item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
         )
         ui.panel(ui.header(getString(R.string.settings)), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+    }
+
+    private fun startAppSub(): String {
+        val k = Prefs.startApp(this)
+        return if (k.isEmpty()) getString(R.string.off) else items.firstOrNull { it.key == k }?.label ?: getString(R.string.off)
+    }
+
+    private fun showStartAppPicker() {
+        val cur = Prefs.startApp(this)
+        val list = listOf(item(R.drawable.ic_power, getString(R.string.start_app_none), on = cur.isEmpty()) { _, _ ->
+            Prefs.setStartApp(this, ""); ui.close(); ui.notice(R.drawable.ic_check, getString(R.string.start_app_off_done))
+        }) + items.map { a ->
+            item(R.drawable.ic_apps, a.label, if (a.key == cur) getString(R.string.start_app_current) else null, on = a.key == cur) { _, _ ->
+                Prefs.setStartApp(this, a.key); ui.close()
+                ui.notice(R.drawable.ic_check, getString(R.string.start_app_done, a.label))
+            }
+        }
+        ui.panel(ui.header(getString(R.string.start_app_title)), listOf(Ui.Section(null, list, grid = false)))
     }
 
     private fun dndSub(n: Int) = if (!Prefs.dnd(this)) getString(R.string.off)

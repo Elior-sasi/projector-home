@@ -190,6 +190,15 @@ class BeamNotifications : NotificationListenerService() {
     }
 }
 
+/** פותח את האפליקציה שנבחרה להדלקה, אם נבחרה. */
+fun launchStartApp(c: Context): Boolean {
+    val pkg = Prefs.startApp(c)
+    if (pkg.isEmpty()) return false
+    val pm = c.packageManager
+    val i = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
+    return try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
+}
+
 // ================= שירות הנגישות: ווליום, כרטיסים, מחליף אפליקציות =================
 
 class BeamService : AccessibilityService() {
@@ -207,13 +216,23 @@ class BeamService : AccessibilityService() {
     private var homeDownAt = 0L
     private var homeLongFired = false
 
+    /** המקרן נדלק (יציאה משינה): פותחים את האפליקציה שנבחרה. */
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { main.postDelayed({ launchStartApp(this@BeamService) }, 800) }
+    }
+
     override fun onServiceConnected() {
         instance = this
         wm = getSystemService(WindowManager::class.java)
         audio = getSystemService(AudioManager::class.java)
+        registerReceiver(screenOn, android.content.IntentFilter(Intent.ACTION_SCREEN_ON))
     }
 
-    override fun onDestroy() { instance = null; super.onDestroy() }
+    override fun onDestroy() {
+        instance = null
+        try { unregisterReceiver(screenOn) } catch (e: Exception) {}
+        super.onDestroy()
+    }
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 

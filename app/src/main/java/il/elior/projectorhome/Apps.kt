@@ -59,11 +59,18 @@ object Apps {
         "com.netflix.ninja" to "סדרות וסרטים",
         "com.google.android.youtube.tv" to "סרטונים",
         "com.crunchyroll.crunchyroid" to "אנימה",
-        "com.disneyplus.mea" to "סרטים וסדרות",
-        "com.amazon.amazonvideo.livingroom" to "סרטים וסדרות",
-        "org.videolan.vlc" to "נגן קבצים",
-        "com.apple.atve.androidtv.appletv" to "סדרות וסרטים",
-        "com.wbd.stream" to "סדרות וסרטים",
+        "com.disneyplus.mea" to "דיסני, פיקסאר, מארוול ומלחמת הכוכבים",
+        "com.amazon.amazonvideo.livingroom" to "סרטים וסדרות של Prime",
+        "org.videolan.vlc" to "נגן לקבצי וידאו",
+        "com.apple.atve.androidtv.appletv" to "סדרות וסרטים של Apple",
+        "com.wbd.stream" to "סדרות וסרטי HBO",
+        "com.iqiyi.i18n.tv" to "סדרות ודרמות מאסיה",
+        "com.google.android.youtube.tvmusic" to "מוזיקה וקליפים",
+        "com.boost.airplay.receiver" to "שיקוף מהאייפון",
+        "cassian.telegram.ooa.pro" to "הודעות וסרטונים",
+        "com.alphainventor.filemanager" to "קבצים ותיקיות",
+        "com.anydesk.anydeskandroid" to "שליטה מרחוק",
+        "com.applicaster.il.ch1" to "שידורים ישראליים",
     )
 
     const val SETTINGS_KEY = "__settings__"

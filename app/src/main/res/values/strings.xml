@@ -91,4 +91,9 @@
     <string name="dnd_on_waiting">מופעל · %1$d התראות ממתינות</string>
     <string name="cleaned_auto">הזיכרון נוקה לבד</string>
     <string name="autoclean_title">ניקוי זיכרון אוטומטי</string>
+    <string name="start_app_title">אפליקציה בהדלקה</string>
+    <string name="start_app_none">בלי - מסך הבית</string>
+    <string name="start_app_current">נבחרה</string>
+    <string name="start_app_done">%1$s תיפתח כשהמקרן נדלק</string>
+    <string name="start_app_off_done">בהדלקה יופיע מסך הבית</string>
 </resources>
