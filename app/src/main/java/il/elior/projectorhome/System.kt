@@ -215,8 +215,6 @@ class BeamService : AccessibilityService() {
     private var volNum: TextView? = null
     private var volIcon: ImageView? = null
     private val hideVol = Runnable { volView?.animate()?.alpha(0f)?.setDuration(200)?.start() }
-    private var homeDownAt = 0L
-    private var homeLongFired = false
 
     /** המקרן נדלק (יציאה משינה): פותחים את האפליקציה שנבחרה. */
     private val screenOn = object : android.content.BroadcastReceiver() {
@@ -260,28 +258,8 @@ class BeamService : AccessibilityService() {
                 }
                 return true // לא נותנים ל-Android להציג את הפס שלו
             }
-            KeyEvent.KEYCODE_HOME -> {
-                // לחיצה ארוכה על בית: מחליף אפליקציות
-                if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
-                    homeDownAt = e.eventTime; homeLongFired = false
-                    main.postDelayed(homeLong, 450)
-                } else if (e.action == KeyEvent.ACTION_DOWN && (e.flags and KeyEvent.FLAG_LONG_PRESS) != 0 && !homeLongFired) {
-                    main.removeCallbacks(homeLong); homeLong.run(); return true
-                } else if (e.action == KeyEvent.ACTION_UP) {
-                    main.removeCallbacks(homeLong)
-                    if (homeLongFired) return true
-                }
-                return homeLongFired
-            }
         }
         return false
-    }
-
-    private val homeLong = Runnable {
-        homeLongFired = true
-        startActivity(Intent(this, HomeActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra("switcher", true))
     }
 
     fun powerMenu() = performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)

@@ -107,7 +107,6 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra("switcher", false)) { main.postDelayed({ showRecents() }, 150); return }
         // לחיצה על בית: סוגרים הכל וחוזרים לשורה הראשונה
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             if (ui.isOpen) ui.close()
@@ -423,15 +422,6 @@ class HomeActivity : Activity() {
         ))
     }
 
-    /** "אפליקציות": Google Play, אחרונות ומוסתרות. */
-    private fun showAppsMenu() {
-        val hidden = Apps.hidden(this)
-        ui.panel(ui.header(getString(R.string.nav_apps)), listOf(Ui.Section(null, listOf(
-            item(R.drawable.ic_apps, getString(R.string.recents_title)) { _, _ -> showRecents() },
-            item(R.drawable.ic_hide, getString(R.string.apps_hidden, hidden.size)) { _, _ -> showHiddenApps() },
-        ), grid = false)))
-    }
-
     /** כפתור החנות: Google Play ומשחקים. */
     private fun showStore() {
         fun launch(pkg: String) {
@@ -459,19 +449,6 @@ class HomeActivity : Activity() {
                         lastFocusedKey = a.key
                         reload()
                     }
-                }, grid = false)))
-            }
-        }
-    }
-
-    /** מחליף אפליקציות: מה שנפתח לאחרונה. */
-    private fun showRecents() {
-        io.execute {
-            val list = try { Recents.load(this, items) } catch (e: Exception) { emptyList() }
-            main.post {
-                if (list.isEmpty()) { ui.close(); ui.notice(R.drawable.ic_info, getString(R.string.recents_none), tint = Color.WHITE); return@post }
-                ui.panel(ui.header(getString(R.string.recents_title)), listOf(Ui.Section(null, list.map { (a, t) ->
-                    item(R.drawable.ic_apps, a.label, Recents.ago(t)) { _, _ -> ui.close(); open(a) }
                 }, grid = false)))
             }
         }
