@@ -106,3 +106,12 @@ object SelfHeal {
         } catch (e: Exception) { }
     }
 }
+
+
+/** אחרי עלייה: מחזירים את שירות הנגישות אם נמחק. */
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        SelfHeal.run(ctx)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ SelfHeal.run(ctx) }, 30_000L)
+    }
+}

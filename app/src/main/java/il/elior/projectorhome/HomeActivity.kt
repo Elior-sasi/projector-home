@@ -86,6 +86,9 @@ class HomeActivity : Activity() {
         }
         Backup.watch(this)
         main.postDelayed({ io.execute { Backup.save(this) } }, 20_000L)
+        // אחרי עלייה המערכת לפעמים מוחקת את שירות הנגישות מהרשימה - בודקים שוב אחרי דקה ושתיים
+        main.postDelayed({ io.execute { SelfHeal.run(this) } }, 60_000L)
+        main.postDelayed({ io.execute { SelfHeal.run(this) } }, 120_000L)
         setupNav()
 
         registerReceiver(packagesChanged, IntentFilter().apply {
@@ -123,6 +126,7 @@ class HomeActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (movingIndex >= 0) endMove()
+        io.execute { SelfHeal.run(this) }
         // מיד אחרי עלייה לא מעמיסים: בדיקת עדכון וניקוי זיכרון מחכים
         if (android.os.SystemClock.elapsedRealtime() > 3 * 60_000L) { checkUpdate(); autoClean() }
         main.removeCallbacks(periodicCheck)
