@@ -465,7 +465,7 @@ class HomeActivity : Activity() {
             },
             item(R.drawable.ic_info, getString(R.string.about_title)) { _, _ -> showAbout() },
         )
-        ui.panel(ui.header("Beam"), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
+        ui.panel(ui.header("מרכז בקרה"), listOf(Ui.Section(null, quick, grid = true), Ui.Section(getString(R.string.system_title), system, grid = false)))
     }
 
     /** מראה: הגדרות של Beam והגדרות מערכת. */
@@ -474,7 +474,7 @@ class HomeActivity : Activity() {
         val anim = SysSettings.animScale(this)
         val animName = when { anim == 0f -> getString(R.string.anim_off); anim < 1f -> getString(R.string.anim_fast); else -> getString(R.string.anim_normal) }
         ui.panel(ui.header(getString(R.string.look_title)), listOf(
-            Ui.Section("Beam", listOf(
+            Ui.Section("מסך הבית", listOf(
                 item(R.drawable.ic_palette, getString(R.string.glow_title), glowNames[Prefs.glow(this)]) { it, v ->
                     val n = (Prefs.glow(this) + 1) % 3; Prefs.setGlow(this, n); ui.updateSub(v, it, glowNames[n])
                 },
