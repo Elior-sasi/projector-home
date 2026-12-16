@@ -47,9 +47,9 @@
     <string name="status_storage">אחסון</string>
     <string name="status_uptime">פועל כבר</string>
     <string name="power_off">כיבוי</string>
-    <string name="power_no_admin">הכיבוי עוד לא הופעל במקרן</string>
+    <string name="power_no_admin">הכיבוי עוד לא הופעל במכשיר</string>
     <string name="restart">הפעלה מחדש…</string>
-    <string name="restart_unavailable">תפריט ההפעלה מחדש עוד לא הופעל במקרן</string>
+    <string name="restart_unavailable">תפריט ההפעלה מחדש עוד לא הופעל במכשיר</string>
     <string name="about_title">אודות</string>
     <string name="about_version">גרסה</string>
     <string name="about_updated">עודכן לאחרונה</string>
@@ -84,7 +84,7 @@
     <string name="store_title">חנות</string>
     <string name="store_play_sub">אפליקציות חדשות ועדכונים</string>
     <string name="store_games">משחקים</string>
-    <string name="store_missing">האפליקציה לא מותקנת במקרן</string>
+    <string name="store_missing">האפליקציה לא מותקנת במכשיר</string>
     <string name="apps_count">כל האפליקציות, %1$d</string>
     <string name="badge_new">חדש</string>
     <string name="dnd_title">לא להפריע</string>
@@ -102,7 +102,7 @@
     <string name="alert_test">בדיקת התרעה</string>
     <string name="alert_test_sub">מציג התרעה לדוגמה עם צליל</string>
     <string name="sys_sub">תצוגה, צליל, רשת ועוד</string>
-    <string name="sys_unavailable">המסך הזה לא זמין במקרן</string>
+    <string name="sys_unavailable">המסך הזה לא זמין במכשיר</string>
     <string name="sys_direct">משנים מכאן</string>
     <string name="sys_screens">פותח את המסך המקורי</string>
     <string name="sys_text">גודל טקסט במערכת</string>
