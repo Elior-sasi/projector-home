@@ -29,7 +29,7 @@
     <string name="recents_title">אחרונות</string>
     <string name="recents_none">עוד אין אפליקציות אחרונות</string>
     <string name="sleep_timer">טיימר שינה</string>
-    <string name="sleep_at">המקרן ייכבה ב-%1$s</string>
+    <string name="sleep_at">המכשיר ייכבה ב-%1$s</string>
     <string name="sleep_in">בעוד %1$d דקות</string>
     <string name="off">כבוי</string>
     <string name="on">מופעל</string>
@@ -94,7 +94,7 @@
     <string name="start_app_title">אפליקציה בהדלקה</string>
     <string name="start_app_none">בלי - מסך הבית</string>
     <string name="start_app_current">נבחרה</string>
-    <string name="start_app_done">%1$s תיפתח כשהמקרן נדלק</string>
+    <string name="start_app_done">%1$s תיפתח כשהמכשיר נדלק</string>
     <string name="start_app_off_done">בהדלקה יופיע מסך הבית</string>
     <string name="alert_title">התרעות צבע אדום</string>
     <string name="alert_area">אזור</string>
@@ -107,8 +107,8 @@
     <string name="sys_screens">פותח את המסך המקורי</string>
     <string name="sys_text">גודל טקסט במערכת</string>
     <string name="sys_cec">שליטה ב-HDMI (CEC)</string>
-    <string name="sys_cec_off">המקרן כבה עם הסטיק</string>
-    <string name="sys_cec_on">המקרן נדלק עם הסטיק</string>
+    <string name="sys_cec_off">המסך כבה יחד עם המכשיר</string>
+    <string name="sys_cec_on">המסך נדלק יחד עם המכשיר</string>
     <string name="sys_resolution">רזולוציה</string>
     <string name="sys_display">תצוגה, צבע ו-HDR</string>
     <string name="sys_sound">צליל וסנכרון שמע</string>
