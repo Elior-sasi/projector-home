@@ -100,6 +100,7 @@ APPS = {
     "com.alphainventor.filemanager": ["files", "קבצים"],
     "com.applicaster.il.ch1": ["kan", "כאן", "כאן 11"],
     "com.spotify.tv.android": ["spotify", "ספוטיפיי"],
+    "il.elior.projectorhome": ["מסך הבית", "home", "בית"],
 }
 
 
