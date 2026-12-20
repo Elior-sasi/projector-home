@@ -1,5 +1,8 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['pc-mcp/**', '.github/workflows/mcp.yml']
+  workflow_dispatch:
 permissions: { contents: write }
 jobs:
   build:

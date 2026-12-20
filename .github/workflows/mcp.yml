@@ -1,0 +1,27 @@
+name: Build projector MCP (Windows)
+on:
+  push:
+    paths: ['pc-mcp/**', '.github/workflows/mcp.yml']
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install "mcp==2.3.0" uvicorn pyinstaller
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://dl.google.com/android/repository/platform-tools-latest-windows.zip -OutFile pt.zip
+          Expand-Archive pt.zip -DestinationPath pc-mcp
+      - shell: pwsh
+        working-directory: pc-mcp
+        run: pyinstaller --onefile --noconsole --name ProjectorMCP --collect-all mcp --add-data "platform-tools;platform-tools" projector_mcp.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mcp
+          name: Projector MCP
+          files: pc-mcp/dist/ProjectorMCP.exe
+          make_latest: false
