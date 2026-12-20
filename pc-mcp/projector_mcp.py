@@ -243,8 +243,24 @@ def start_funnel():
     if not ts:
         log("Tailscale לא נמצא")
         return
-    r = subprocess.run([ts, "funnel", "--bg", str(PORT)], capture_output=True, timeout=60, creationflags=NOWIN)
-    log("funnel: " + (r.stdout + r.stderr).decode("utf-8", "replace").strip())
+    # funnel עלול לחכות לאישור בדפדפן: קוראים את הפלט שורה-שורה ורושמים כל קישור
+    try:
+        p = subprocess.Popen([ts, "funnel", "--bg", str(PORT)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             creationflags=NOWIN, text=True, encoding="utf-8", errors="replace")
+        t0 = time.time()
+        for line in p.stdout:
+            line = line.strip()
+            if line:
+                log("funnel: " + line)
+                if "https://login.tailscale.com" in line:
+                    for d in {APP_DIR, EXE_DIR}:
+                        with open(os.path.join(d, "ProjectorMCP-approve.txt"), "w", encoding="utf-8") as f:
+                            f.write(line + "\n")
+            if time.time() - t0 > 600:
+                p.kill(); break
+        p.wait(timeout=10)
+    except Exception as e:
+        log(f"funnel נכשל: {e}")
     r = subprocess.run([ts, "status", "--json"], capture_output=True, timeout=30, creationflags=NOWIN)
     try:
         dns = json.loads(r.stdout)["Self"]["DNSName"].rstrip(".")
