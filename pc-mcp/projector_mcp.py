@@ -18,9 +18,17 @@ if sys.stdout is None or sys.stderr is None:  # exe בלי חלון
     sys.stdout = sys.stderr = open(os.path.join(APP_DIR, "server.txt"), "a", encoding="utf-8", buffering=1)
 
 
+EXE_DIR = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else APP_DIR
+
+
 def log(msg):
-    with open(LOG, "a", encoding="utf-8") as f:
-        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n"
+    for path in {LOG, os.path.join(EXE_DIR, "ProjectorMCP-log.txt")}:
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(line)
+        except Exception:
+            pass
 
 
 def load_cfg():
@@ -241,8 +249,9 @@ def start_funnel():
     try:
         dns = json.loads(r.stdout)["Self"]["DNSName"].rstrip(".")
         url = f"https://{dns}/{cfg['token']}/mcp"
-        with open(os.path.join(APP_DIR, "address.txt"), "w", encoding="utf-8") as f:
-            f.write(url + "\n")
+        for d in {APP_DIR, EXE_DIR}:
+            with open(os.path.join(d, "ProjectorMCP-address.txt"), "w", encoding="utf-8") as f:
+                f.write(url + "\n")
         log("כתובת: " + url)
     except Exception as e:
         log(f"לא הצלחתי לקרוא את כתובת Tailscale: {e}")
