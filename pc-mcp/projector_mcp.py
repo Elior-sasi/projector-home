@@ -245,6 +245,8 @@ def start_funnel():
         return
     # funnel עלול לחכות לאישור בדפדפן: קוראים את הפלט שורה-שורה ורושמים כל קישור
     try:
+        # פקודות funnel קודמות שנתקעו (רק ה-CLI, לא השירות של Tailscale)
+        subprocess.run(["taskkill", "/F", "/IM", "tailscale.exe"], capture_output=True, creationflags=NOWIN)
         log("מריץ tailscale funnel")
         p = subprocess.Popen([ts, "funnel", "--bg", "--yes", str(PORT)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              creationflags=NOWIN, text=True, encoding="utf-8", errors="replace")
