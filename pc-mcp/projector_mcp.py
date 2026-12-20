@@ -47,21 +47,29 @@ def load_cfg():
 cfg = load_cfg()
 SERIAL = f"{cfg['ip']}:5555"
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-ADB = os.path.join(BASE, "platform-tools", "adb.exe")
-if not os.path.exists(ADB):
-    ADB = shutil.which("adb") or "adb"
+# משתמשים באותו adb שכבר קיים במחשב (Recut והגשר הישן), כדי ששתי גרסאות שונות לא יפילו זו את זו
+_cands = [os.environ.get("PROJECTOR_ADB", ""),
+          os.path.join(os.path.expanduser("~"), "Downloads", "platform-tools", "adb.exe"),
+          shutil.which("adb") or "",
+          os.path.join(BASE, "platform-tools", "adb.exe")]
+ADB = next((c for c in _cands if c and os.path.exists(c)), "adb")
 NOWIN = 0x08000000 if os.name == "nt" else 0  # בלי חלון שחור
 
 lock = threading.Lock()
 
 
 def adb(*args, timeout=20, binary=False):
-    with lock:
-        subprocess.run([ADB, "connect", SERIAL], capture_output=True, timeout=10, creationflags=NOWIN)
-        r = subprocess.run([ADB, "-s", SERIAL, *args], capture_output=True, timeout=timeout, creationflags=NOWIN)
-    if binary:
-        return r.stdout
-    return (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+    try:
+        with lock:
+            subprocess.run([ADB, "connect", SERIAL], capture_output=True, timeout=10, creationflags=NOWIN)
+            r = subprocess.run([ADB, "-s", SERIAL, *args], capture_output=True, timeout=timeout, creationflags=NOWIN)
+    except Exception as e:
+        log(f"adb נכשל: {e}")
+        return b"" if binary else f"ADB_ERROR {e}"
+    out = (r.stdout + r.stderr).decode("utf-8", "replace").strip()
+    if r.returncode != 0:
+        log(f"adb {args[:1]} קוד {r.returncode}: {out[:200]}")
+    return r.stdout if binary else out
 
 
 def sh(cmd, **kw):
@@ -124,8 +132,8 @@ def status() -> str:
     """מצב המקרן: ער או ישן, איזו אפליקציה פתוחה, ועוצמת הקול."""
     out = sh("dumpsys power | grep mWakefulness=; dumpsys window | grep mCurrentFocus; "
              "cmd media_session volume --stream 3 --get 2>/dev/null | tail -1")
-    if "not found" in out or ("failed" in out.lower() and "connect" in out.lower()):
-        return "המקרן לא עונה ברשת. כנראה הוא כבוי או מנותק מהחשמל."
+    if "mWakefulness" not in out:
+        return "לא הצלחתי לדבר עם המקרן (הוא כבוי לגמרי, מנותק מהחשמל או לא ברשת). פרטים: " + out[:200]
     awake = "ער" if "Awake" in out else "ישן או כבוי"
     m = re.search(r"u0 ([\w.]+)/", out)
     app = m.group(1) if m else "לא ידוע"
@@ -340,9 +348,33 @@ def single_instance():
                     time.sleep(1)
 
 
+RELEASE = "https://api.github.com/repos/Elior-sasi/projector-home/releases/tags/mcp"
+
+
+def self_update_loop():
+    """בודק כל 6 שעות אם יש גרסה חדשה של הגשר, ומחליף את עצמו בלי מגע יד."""
+    import urllib.request
+    while True:
+        try:
+            with urllib.request.urlopen(RELEASE, timeout=30) as r:
+                rel = json.load(r)
+            asset = next(a for a in rel["assets"] if a["name"] == "ProjectorMCP.exe")
+            if getattr(sys, "frozen", False) and asset["size"] != os.path.getsize(sys.executable):
+                new = os.path.join(EXE_DIR, "ProjectorMCP-new.exe")
+                urllib.request.urlretrieve(asset["browser_download_url"], new)
+                if os.path.getsize(new) == asset["size"]:
+                    log("גרסה חדשה הורדה, מחליף")
+                    subprocess.Popen([new], creationflags=NOWIN, close_fds=True)
+                    return
+        except Exception as e:
+            log(f"בדיקת עדכון נכשלה: {e}")
+        time.sleep(6 * 3600)
+
+
 def main():
     single_instance()
-    log(f"מתחיל. מקרן: {SERIAL}")
+    threading.Thread(target=self_update_loop, daemon=True).start()
+    log(f"מתחיל. מקרן: {SERIAL}. adb: {ADB}")
     add_to_startup()
     threading.Thread(target=start_funnel, daemon=True).start()
     app = mcp.streamable_http_app(
