@@ -245,10 +245,14 @@ def start_funnel():
         return
     # funnel עלול לחכות לאישור בדפדפן: קוראים את הפלט שורה-שורה ורושמים כל קישור
     try:
-        p = subprocess.Popen([ts, "funnel", "--bg", str(PORT)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        log("מריץ tailscale funnel")
+        p = subprocess.Popen([ts, "funnel", "--bg", "--yes", str(PORT)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              creationflags=NOWIN, text=True, encoding="utf-8", errors="replace")
         t0 = time.time()
-        for line in p.stdout:
+        while True:
+            line = p.stdout.readline()
+            if not line:
+                break
             line = line.strip()
             if line:
                 log("funnel: " + line)
