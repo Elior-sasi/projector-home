@@ -243,6 +243,26 @@ def start_funnel():
     if not ts:
         log("Tailscale לא נמצא")
         return
+    # בהדלקת המחשב Tailscale עוד לא מחובר: מחכים עד 10 דקות
+    st = {}
+    for _ in range(120):
+        try:
+            st = json.loads(subprocess.run([ts, "status", "--json"], capture_output=True, timeout=30, creationflags=NOWIN).stdout)
+            if st.get("BackendState") == "Running":
+                break
+        except Exception:
+            pass
+        time.sleep(5)
+    log("Tailscale: " + str(st.get("BackendState")))
+    try:
+        ip = [a for a in st["Self"]["TailscaleIPs"] if "." in a][0]
+        lan = f"http://{ip}:{PORT}/{cfg['token']}/mcp"
+        for d in {APP_DIR, EXE_DIR}:
+            with open(os.path.join(d, "ProjectorMCP-tailnet-address.txt"), "w", encoding="utf-8") as f:
+                f.write(lan + "\n")
+        log("כתובת ברשת Tailscale: " + lan)
+    except Exception as e:
+        log(f"אין כתובת Tailscale: {e}")
     # funnel עלול לחכות לאישור בדפדפן: קוראים את הפלט שורה-שורה ורושמים כל קישור
     try:
         # פקודות funnel קודמות שנתקעו (רק ה-CLI, לא השירות של Tailscale)
@@ -330,7 +350,7 @@ def main():
         stateless_http=True,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
-    uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
+    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":
