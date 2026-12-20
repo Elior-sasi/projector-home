@@ -291,7 +291,37 @@ def add_to_startup():
         log(f"startup: {e}")
 
 
+def single_instance():
+    """משאיר קובץ אחד ותהליך אחד: סוגר גרסאות קודמות, ומי שאינו ProjectorMCP.exe מעתיק את עצמו לשם ומפעיל אותו."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    me = os.path.basename(sys.executable).lower()
+    main_exe = os.path.join(EXE_DIR, "ProjectorMCP.exe")
+    # סוגרים כל ProjectorMCP*.exe אחר
+    r = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, creationflags=NOWIN)
+    for row in r.stdout.splitlines():
+        parts = [x.strip('"') for x in row.split('","')]
+        if len(parts) > 1 and parts[0].lower().startswith("projectormcp") and parts[1].isdigit():
+            if int(parts[1]) != os.getpid() and int(parts[1]) != os.getppid():
+                subprocess.run(["taskkill", "/F", "/PID", parts[1]], capture_output=True, creationflags=NOWIN)
+    time.sleep(2)
+    if me != "projectormcp.exe":
+        shutil.copyfile(sys.executable, main_exe)
+        log(f"הועתק ל-ProjectorMCP.exe, מפעיל אותו")
+        subprocess.Popen([main_exe], creationflags=NOWIN, close_fds=True)
+        sys.exit(0)
+    # הקובץ הראשי: מוחקים עותקים ישנים
+    for f in os.listdir(EXE_DIR):
+        if f.lower().startswith("projectormcp-") and f.lower().endswith(".exe"):
+            for _ in range(5):
+                try:
+                    os.remove(os.path.join(EXE_DIR, f)); log(f"נמחק {f}"); break
+                except Exception:
+                    time.sleep(1)
+
+
 def main():
+    single_instance()
     log(f"מתחיל. מקרן: {SERIAL}")
     add_to_startup()
     threading.Thread(target=start_funnel, daemon=True).start()
